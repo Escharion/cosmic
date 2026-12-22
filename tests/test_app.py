@@ -12,7 +12,19 @@ os.environ["COOKIE_SECURE"] = "false"
 
 from fastapi.testclient import TestClient
 
+from app.db import PostgresConnection
 from app.main import app, sanitize_html
+
+
+class RecordingConnection:
+    def __init__(self) -> None:
+        self.query = ""
+        self.parameters = ()
+
+    def execute(self, query: str, parameters: tuple = ()) -> "RecordingConnection":
+        self.query = query
+        self.parameters = parameters
+        return self
 
 
 class CosmicInkAPITests(unittest.TestCase):
@@ -25,6 +37,22 @@ class CosmicInkAPITests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.client_context.__exit__(None, None, None)
         _database.cleanup()
+
+    def test_postgres_adapter_translates_sqlite_query_syntax(self) -> None:
+        connection = RecordingConnection()
+        db = PostgresConnection(connection)
+        db.execute(
+            """SELECT * FROM users WHERE username=? COLLATE NOCASE
+               AND created_at >= datetime('now','-7 days')""",
+            ("Reader",),
+        )
+        self.assertIn("lower(username)=lower(%s)", connection.query)
+        self.assertIn("CURRENT_TIMESTAMP - interval '7 days'", connection.query)
+        self.assertEqual(connection.parameters, ("Reader",))
+
+        db.execute("INSERT OR IGNORE INTO analytics_state(singleton_id) VALUES (?)", (1,))
+        self.assertIn("INSERT INTO analytics_state", connection.query)
+        self.assertIn("ON CONFLICT DO NOTHING", connection.query)
 
     def test_registration_login_and_unlimited_password_length(self) -> None:
         password = "long-secret-" * 30
@@ -120,6 +148,109 @@ class CosmicInkAPITests(unittest.TestCase):
         )
         self.assertEqual(reader.get("/api/admin/book-comments").status_code, 404)
         reader.close()
+
+    def test_published_books_create_user_notifications(self) -> None:
+        reader = TestClient(app)
+        other_reader = TestClient(app)
+        admin = TestClient(app)
+        self.assertEqual(
+            reader.post(
+                "/api/auth/signup",
+                json={"username": "notice_reader", "email": "notice@example.test", "password": "reading"},
+            ).status_code,
+            201,
+        )
+        self.assertEqual(
+            other_reader.post(
+                "/api/auth/signup",
+                json={"username": "notice_other", "email": "notice-other@example.test", "password": "reading"},
+            ).status_code,
+            201,
+        )
+        self.assertEqual(
+            admin.post(
+                "/api/auth/login",
+                json={"username": "ESCHARION", "password": "test-admin-password"},
+            ).status_code,
+            200,
+        )
+
+        published = admin.post(
+            "/api/admin/books",
+            json={"title": "A New Constellation", "is_published": True, "pages": ["<p>New words.</p>"]},
+        )
+        self.assertEqual(published.status_code, 201)
+        book_id = published.json()["book"]["id"]
+        reader_notices = reader.get("/api/notifications").json()
+        other_notices = other_reader.get("/api/notifications").json()
+        notice = next(item for item in reader_notices["notifications"] if item["book_id"] == book_id)
+        other_notice = next(item for item in other_notices["notifications"] if item["book_id"] == book_id)
+        self.assertEqual(notice["title"], "A New Constellation")
+        self.assertIsNone(notice["read_at"])
+        self.assertIsNone(other_notice["read_at"])
+        self.assertGreaterEqual(reader_notices["unread_count"], 1)
+
+        self.assertEqual(
+            other_reader.post(f"/api/notifications/{notice['id']}/read").status_code,
+            404,
+        )
+        self.assertEqual(reader.post(f"/api/notifications/{notice['id']}/read").status_code, 200)
+        read_notice = next(
+            item for item in reader.get("/api/notifications").json()["notifications"]
+            if item["id"] == notice["id"]
+        )
+        self.assertIsNotNone(read_notice["read_at"])
+
+        draft = admin.post(
+            "/api/admin/books",
+            json={"title": "A Quiet Draft", "is_published": False, "pages": ["<p>Not yet.</p>"]},
+        ).json()["book"]
+        self.assertNotIn(
+            draft["id"],
+            [item["book_id"] for item in reader.get("/api/notifications").json()["notifications"]],
+        )
+        published_draft = {
+            "title": draft["title"],
+            "description": draft["description"],
+            "cover": draft["cover"],
+            "category": draft["category"],
+            "is_published": True,
+            "pages": ["<p>Ready now.</p>"],
+        }
+        self.assertEqual(
+            admin.put(f"/api/admin/books/{draft['id']}", json=published_draft).status_code,
+            200,
+        )
+        self.assertTrue(
+            any(item["book_id"] == draft["id"] for item in reader.get("/api/notifications").json()["notifications"])
+        )
+        self.assertTrue(
+            any(item["book_id"] == draft["id"] for item in other_reader.get("/api/notifications").json()["notifications"])
+        )
+
+        published_book = published.json()["book"]
+        self.assertEqual(
+            admin.put(
+                f"/api/admin/books/{book_id}",
+                json={
+                    "title": published_book["title"],
+                    "description": published_book["description"],
+                    "cover": published_book["cover"],
+                    "category": published_book["category"],
+                    "is_published": True,
+                    "pages": ["<p>Updated words.</p>"],
+                },
+            ).status_code,
+            200,
+        )
+        reader_book_notices = [
+            item for item in reader.get("/api/notifications").json()["notifications"]
+            if item["book_id"] == book_id
+        ]
+        self.assertEqual(len(reader_book_notices), 1)
+        reader.close()
+        other_reader.close()
+        admin.close()
 
     def test_analytics_reset_preserves_saved_books_and_scroll_inbox(self) -> None:
         reader = TestClient(app)

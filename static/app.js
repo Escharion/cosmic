@@ -1,4 +1,4 @@
-const state = { user: null, books: [], category: "", authMode: "login", pendingView: "", pendingDeleteBook: null, reader: null, readerPage: -1, readerTurning: false, editorRange: null, customCoverData: "", toastTimer: null };
+const state = { user: null, books: [], category: "", authMode: "login", pendingView: "", pendingDeleteBook: null, reader: null, readerPage: -1, readerTurning: false, editorRange: null, customCoverData: "", toastTimer: null, notificationCount: 0 };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -68,16 +68,17 @@ function updateCount() {
 }
 
 function showView(name) {
-  if ((name === "collection" || name === "collections" || name === "scroll") && !state.user) {
+  if ((name === "collection" || name === "collections" || name === "notifications" || name === "scroll") && !state.user) {
     state.pendingView = name;
     openAuth("login");
-    toast(name === "scroll" ? "Sign in to send the keeper a scroll." : "Sign in to enter your collection.");
+    toast(name === "scroll" ? "Sign in to send the keeper a scroll." : name === "notifications" ? "Sign in to see new-volume notices." : "Sign in to enter your collection.");
     return;
   }
   if (name === "studio" && !state.user?.is_admin) return;
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));
   $$(".nav-link").forEach(link => link.classList.toggle("active", link.dataset.nav === name));
   if (name === "collection") loadCollection();
+  if (name === "notifications") loadNotifications();
   if (name === "collections") loadFellowship();
   if (name === "scroll") {
     $("#scroll-form").reset();
@@ -85,6 +86,55 @@ function showView(name) {
   }
   if (name === "studio") loadStudio();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function updateNotificationCount(count) {
+  state.notificationCount = count;
+  const badge = $("#notification-count");
+  badge.textContent = count > 99 ? "99+" : String(count);
+  badge.hidden = count === 0;
+}
+
+function renderNotifications(notifications) {
+  const list = $("#notification-list");
+  list.innerHTML = notifications.map(notification => `
+    <button class="notification-row ${notification.read_at ? "" : "unread"}" data-notification="${notification.id}" data-book="${notification.book_id}">
+      <span class="notification-mark" aria-hidden="true">${notification.read_at ? "✧" : "✦"}</span>
+      <span class="notification-copy"><strong>A new volume has arrived</strong><span>${escapeHTML(notification.title)} · by ${escapeHTML(notification.author)}</span><small>${escapeHTML(notification.created_at)}</small></span>
+      <span class="notification-open">Read volume ↗</span>
+    </button>`).join("");
+  $("#empty-notifications").hidden = notifications.length > 0;
+  list.hidden = notifications.length === 0;
+}
+
+async function refreshNotifications(alertOnNew = false) {
+  if (!state.user) {
+    updateNotificationCount(0);
+    renderNotifications([]);
+    return;
+  }
+  const { notifications, unread_count: unreadCount } = await api("/notifications");
+  const hadNewNotice = unreadCount > state.notificationCount;
+  updateNotificationCount(unreadCount);
+  if ($("#view-notifications").classList.contains("active")) renderNotifications(notifications);
+  if (alertOnNew && hadNewNotice) {
+    toast(unreadCount === 1 ? "A new volume has arrived in your notices." : "New volumes have arrived in your notices.");
+  }
+}
+
+async function loadNotifications() {
+  try {
+    await refreshNotifications();
+  } catch (error) { toast(error.message); }
+}
+
+async function openNotification(notificationId, bookId) {
+  try {
+    await api(`/notifications/${notificationId}/read`, { method: "POST" });
+    await refreshNotifications();
+    showView("home");
+    await openReader(bookId);
+  } catch (error) { toast(error.message); }
 }
 
 async function loadCollection() {
@@ -199,6 +249,7 @@ async function signOut() {
     await api("/auth/logout", { method: "POST" });
     state.user = null;
     renderAccount();
+    updateNotificationCount(0);
     $("#settings-dialog").close();
     showView("home");
     updateCount();
@@ -219,6 +270,7 @@ async function refreshUser() {
   state.user = user;
   renderAccount();
   updateCount();
+  await refreshNotifications();
 }
 
 async function loadStudio() {
@@ -331,6 +383,7 @@ async function submitBook(event) {
     saveButton.disabled = true;
     saveButton.textContent = "Saving…";
     await api(id ? `/admin/books/${id}` : "/admin/books", { method: id ? "PUT" : "POST", body: JSON.stringify(payload) });
+    await refreshNotifications();
     toast(payload.is_published ? "Your volume is saved and published to the library." : "Your draft is safely saved.");
     resetEditor();
     await Promise.all([loadStudio(), loadBooks()]);
@@ -356,6 +409,11 @@ function updateCoverPreview() {
 document.addEventListener("click", async event => {
   const nav = event.target.closest("[data-nav]");
   if (nav) { showView(nav.dataset.nav); return; }
+  const notification = event.target.closest("[data-notification]");
+  if (notification) {
+    await openNotification(notification.dataset.notification, notification.dataset.book);
+    return;
+  }
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "login" || action === "signup") openAuth(action);
   if (action === "settings") {
@@ -468,6 +526,7 @@ $("#auth-form").addEventListener("submit", async event => {
     $("#auth-dialog").close();
     renderAccount();
     updateCount();
+    await refreshNotifications();
     toast(`Welcome${state.user.is_admin ? " back, Keeper" : `, ${state.user.username}`} ✦`);
     const pendingView = state.pendingView;
     state.pendingView = "";
@@ -648,6 +707,7 @@ $("#delete-account-form").addEventListener("submit", async event => {
     state.user = null;
     $("#delete-account-dialog").close();
     renderAccount();
+    updateNotificationCount(0);
     showView("home");
     updateCount();
     toast("Your account and saved collection have been deleted.");
@@ -661,5 +721,8 @@ async function start() {
   setTimeout(() => $("#intro").remove(), 800);
   addEditor();
   await Promise.all([refreshUser(), loadBooks()]);
+  window.setInterval(() => {
+    refreshNotifications(true).catch(error => console.error("Could not refresh notifications.", error));
+  }, 30000);
 }
 start().catch(error => { console.error(error); toast(error.message); });

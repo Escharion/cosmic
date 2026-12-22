@@ -2,7 +2,43 @@ import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
+
+
+class HybridRow(dict[str, Any]):
+    def __getitem__(self, key: str | int) -> Any:
+        if isinstance(key, int):
+            return super().__getitem__(tuple(self.keys())[key])
+        return super().__getitem__(key)
+
+
+def postgres_row_factory(cursor: Any) -> Any:
+    columns = [column.name for column in cursor.description]
+
+    def make_row(values: tuple[Any, ...]) -> HybridRow:
+        return HybridRow(zip(columns, values))
+
+    return make_row
+
+
+class PostgresConnection:
+    def __init__(self, connection: Any) -> None:
+        self.connection = connection
+
+    def execute(self, query: str, parameters: tuple[Any, ...] = ()) -> Any:
+        query = query.replace("strftime('%Y-%m-%d %H:%M:%f', 'now')", "to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.MS')")
+        query = query.replace("datetime('now','-7 days')", "to_char(CURRENT_TIMESTAMP - interval '7 days', 'YYYY-MM-DD HH24:MI:SS')")
+        query = query.replace("datetime('now','-1 day')", "to_char(CURRENT_TIMESTAMP - interval '1 day', 'YYYY-MM-DD HH24:MI:SS')")
+        query = query.replace("datetime('now','-30 days')", "to_char(CURRENT_TIMESTAMP - interval '30 days', 'YYYY-MM-DD HH24:MI:SS')")
+        query = query.replace("updated_at=CURRENT_TIMESTAMP", "updated_at=to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')")
+        query = query.replace("username=? COLLATE NOCASE", "lower(username)=lower(?)")
+        query = query.replace("email=? COLLATE NOCASE", "lower(email)=lower(?)")
+        query = query.replace("u.username COLLATE NOCASE", "lower(u.username)")
+        query = query.replace("?", "%s")
+        if query.lstrip().upper().startswith("INSERT OR IGNORE INTO"):
+            query = query.replace("INSERT OR IGNORE INTO", "INSERT INTO", 1).rstrip().rstrip(";")
+            query += " ON CONFLICT DO NOTHING"
+        return self.connection.execute(query, parameters)
 
 
 def get_database_path() -> Path:
@@ -15,7 +51,24 @@ def get_database_path() -> Path:
 
 
 @contextmanager
-def connect() -> Iterator[sqlite3.Connection]:
+def connect() -> Iterator[Any]:
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        import psycopg
+
+        connection = psycopg.connect(
+            database_url,
+            row_factory=postgres_row_factory,
+            autocommit=False,
+            prepare_threshold=None,
+        )
+        try:
+            with connection:
+                yield PostgresConnection(connection)
+        finally:
+            connection.close()
+        return
+
     database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(database_path, timeout=10)
@@ -31,8 +84,7 @@ def connect() -> Iterator[sqlite3.Connection]:
 
 def initialize() -> None:
     with connect() as db:
-        db.executescript(
-            """
+        schema = """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY,
                 username TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -75,6 +127,16 @@ def initialize() -> None:
                 created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
                 PRIMARY KEY(user_id, book_id)
             );
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+                read_at TEXT,
+                UNIQUE(user_id, book_id)
+            );
+            CREATE INDEX IF NOT EXISTS notifications_for_user
+                ON notifications(user_id, read_at, created_at DESC);
             CREATE TABLE IF NOT EXISTS reading_events (
                 id INTEGER PRIMARY KEY,
                 user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -116,7 +178,28 @@ def initialize() -> None:
             INSERT OR IGNORE INTO analytics_state(singleton_id)
                 VALUES (1);
             """
-        )
+        if os.getenv("DATABASE_URL"):
+            schema = schema.replace("INTEGER PRIMARY KEY", "BIGSERIAL PRIMARY KEY")
+            schema = schema.replace(" COLLATE NOCASE", "")
+            schema = schema.replace(
+                "DEFAULT CURRENT_TIMESTAMP",
+                "DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')",
+            )
+            schema = schema.replace(
+                "DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))",
+                "DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.MS')",
+            )
+            for statement in schema.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users(lower(username))"
+            )
+            db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower ON users(lower(email))"
+            )
+        else:
+            db.executescript(schema)
 
 
 def seed_books() -> None:
@@ -160,10 +243,10 @@ def seed_books() -> None:
         for title, author, description, cover, category, content in examples:
             cursor = db.execute(
                 """INSERT INTO books(title, author, description, cover, category)
-                   VALUES (?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?) RETURNING id""",
                 (title, author, description, cover, category),
             )
             db.execute(
                 "INSERT INTO pages(book_id, page_number, content) VALUES (?, 1, ?)",
-                (cursor.lastrowid, content),
+                (cursor.fetchone()["id"], content),
             )

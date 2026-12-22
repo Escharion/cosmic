@@ -1,6 +1,6 @@
 # Cosmic Ink
 
-Cosmic Ink is a candlelit poetry library: readers can discover and read portrait-format volumes, save favorites to **My Collection**, choose whether their collection is public, and send private messages to the keeper through the **Scroll** tab. Scrolls are tied to the sender's account and are visible only in the admin Scriptorium inbox. Account Settings keeps profile details, collection privacy, sign-out, and account deletion together. Readers can upload a profile image or provide an image URL.
+Cosmic Ink is a candlelit poetry library: readers can discover and read portrait-format volumes, save favorites to **My Collection**, choose whether their collection is public, and receive in-app notices when new books are published. Readers can also send private messages to the keeper through the **Scroll** tab. Scrolls are tied to the sender's account and are visible only in the admin Scriptorium inbox. Account Settings keeps profile details, collection privacy, sign-out, and account deletion together. Readers can upload a profile image or provide an image URL.
 
 The keeper's Scriptorium includes a portrait manuscript editor with cover preview and image uploads, multi-page writing desk, text-color and inline formatting tools, a published-books list, and a Scroll inbox with unread tracking. Admin analytics include registered readers, recent signups, daily/weekly/monthly active readers, published volumes and drafts, saved books, reads, public collections, received and unread messages, average engagement, seven-day activity, category performance, top-read and top-saved volumes, and recent readers. The configured admin account cannot be deleted from Account Settings.
 
@@ -36,14 +36,19 @@ Open <http://127.0.0.1:8000>. The database is created at `data/cosmic_ink.db`; c
 
 ### Vercel deployment
 
-The repository includes `vercel.json` for routing FastAPI through the Vercel Python runtime. On Vercel, the application uses `/tmp/cosmic_ink.db` when `DATABASE_PATH` is not set because the deployed source filesystem is read-only. Set `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` as Vercel environment variables for the Production environment.
+The repository includes `vercel.json` for routing FastAPI through the Vercel Python runtime. Vercel's serverless filesystem is ephemeral, so configure a persistent Neon Postgres database:
 
-SQLite writes in `/tmp` are ephemeral and may not be shared across serverless instances or survive redeployments, cold-start isolation, or instance replacement. The Vercel configuration makes the app start, but a managed persistent database is required for reliable production data.
+1. Create a Neon project and copy its pooled Postgres connection string.
+2. In Vercel, open the project **Settings → Environment Variables** and add `DATABASE_URL` with that connection string for **Production**. Keep it secret.
+3. Keep `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` set for Production. Use a new, unique admin password.
+4. Redeploy. The app creates its schema and admin account in Neon on startup.
+
+The app uses SQLite locally unless `DATABASE_URL` is set. Neon becomes the shared persistent store for user accounts, login sessions, books, profile images, and notifications; existing data in Vercel's temporary SQLite database is not migrated automatically.
 
 ## Main paths
 
 - `app/main.py` — API routes, validation, authentication, and admin features.
-- `app/db.py` — SQLite schema, connections, and starter volumes.
+- `app/db.py` — SQLite/Postgres connections, schema, and starter volumes.
 - `app/security.py` — password hashing and session token helpers.
 - `static/` — the responsive reader interface and assets.
 - `tests/` — focused API and access-control tests.

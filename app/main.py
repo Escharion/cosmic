@@ -288,7 +288,7 @@ def create_admin_from_environment() -> None:
         raise RuntimeError("Set ADMIN_USERNAME, ADMIN_EMAIL, and ADMIN_PASSWORD together.")
     with connect() as db:
         existing = db.execute(
-            "SELECT id, is_admin FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE",
+            "SELECT id, is_admin FROM users WHERE lower(username)=lower(?) OR lower(email)=lower(?)",
             (username, email),
         ).fetchone()
         if existing:
@@ -330,14 +330,17 @@ def signup(payload: SignupInput, response: Response) -> dict[str, Any]:
             raise HTTPException(status_code=409, detail="That username is reserved.")
         try:
             cursor = db.execute(
-                "INSERT INTO users(username, email, password_hash) VALUES (?, ?, ?)",
+                "INSERT INTO users(username, email, password_hash) VALUES (?, ?, ?) RETURNING id",
                 (payload.username, payload.email, hash_password(payload.password)),
             )
         except Exception as exc:
-            if "UNIQUE constraint failed" in str(exc):
+            if (
+                "UNIQUE constraint failed" in str(exc)
+                or "duplicate key value violates unique constraint" in str(exc)
+            ):
                 raise HTTPException(status_code=409, detail="That username or email is already in use.") from exc
             raise
-        user_id = cursor.lastrowid
+        user_id = cursor.fetchone()["id"]
     set_session(response, user_id)
     return {"user": {"id": user_id, "username": payload.username, "avatar": "", "bio": "", "is_admin": False}}
 
@@ -345,7 +348,7 @@ def signup(payload: SignupInput, response: Response) -> dict[str, Any]:
 @app.post("/api/auth/login")
 def login(payload: LoginInput, response: Response) -> dict[str, Any]:
     with connect() as db:
-        user = db.execute("SELECT * FROM users WHERE username=? COLLATE NOCASE", (payload.username,)).fetchone()
+        user = db.execute("SELECT * FROM users WHERE lower(username)=lower(?)", (payload.username,)).fetchone()
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="The username or password was not recognised.")
     set_session(response, user["id"])
@@ -475,6 +478,38 @@ def my_collection(user: Annotated[Any, Depends(require_user)]) -> dict[str, Any]
         }
 
 
+@app.get("/api/notifications")
+def notifications(user: Annotated[Any, Depends(require_user)]) -> dict[str, Any]:
+    with connect() as db:
+        rows = db.execute(
+            """SELECT n.id, n.book_id, b.title, b.author, n.created_at, n.read_at
+               FROM notifications n JOIN books b ON b.id=n.book_id
+               WHERE n.user_id=? ORDER BY n.created_at DESC, n.id DESC""",
+            (user["id"],),
+        ).fetchall()
+        unread_count = sum(row["read_at"] is None for row in rows)
+    return {
+        "notifications": [dict(row) for row in rows],
+        "unread_count": unread_count,
+    }
+
+
+@app.post("/api/notifications/{notification_id}/read")
+def mark_notification_read(
+    notification_id: int, user: Annotated[Any, Depends(require_user)]
+) -> dict[str, bool]:
+    with connect() as db:
+        cursor = db.execute(
+            """UPDATE notifications
+               SET read_at=COALESCE(read_at, strftime('%Y-%m-%d %H:%M:%f', 'now'))
+               WHERE id=? AND user_id=?""",
+            (notification_id, user["id"]),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="This notification could not be found.")
+    return {"ok": True}
+
+
 @app.put("/api/collection/privacy")
 def collection_privacy(
     payload: PrivacyInput, user: Annotated[Any, Depends(require_user)]
@@ -513,7 +548,7 @@ def get_collection(username: str, request: Request) -> dict[str, Any]:
     user = get_optional_user(request)
     with connect() as db:
         owner = db.execute(
-            "SELECT * FROM users WHERE username=? COLLATE NOCASE",
+            "SELECT * FROM users WHERE lower(username)=lower(?)",
             (username,),
         ).fetchone()
         if not owner or (not owner["is_public"] and (not user or user["id"] != owner["id"])):
@@ -534,10 +569,11 @@ def send_scroll(payload: ScrollInput, user: Annotated[Any, Depends(require_user)
     with connect() as db:
         cursor = db.execute(
             """INSERT INTO scroll_messages(sender_id, sender_username, sender_email, subject, body)
-               VALUES (?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?) RETURNING id""",
             (user["id"], user["username"], user["email"], payload.subject, payload.body),
         )
-    return {"ok": True, "id": cursor.lastrowid}
+        scroll_id = cursor.fetchone()["id"]
+    return {"ok": True, "id": scroll_id}
 
 
 @app.get("/api/admin/scrolls")
@@ -620,21 +656,25 @@ def analytics(_: Annotated[Any, Depends(require_admin)]) -> dict[str, Any]:
                FROM state"""
         ).fetchone()
         most_liked = db.execute(
-            """SELECT b.id, b.title, b.author,
+            """SELECT * FROM (
+                   SELECT b.id, b.title, b.author,
                       (SELECT COUNT(*) FROM favorites f WHERE f.book_id=b.id
                        AND f.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS likes,
                       (SELECT COUNT(*) FROM reading_events r WHERE r.book_id=b.id
                        AND r.read_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS reads
-               FROM books b WHERE likes > 0 OR reads > 0
+                   FROM books b
+               ) AS ranked WHERE likes > 0 OR reads > 0
                ORDER BY likes DESC, reads DESC LIMIT 5"""
         ).fetchall()
         most_read = db.execute(
-            """SELECT b.id, b.title, b.author,
+            """SELECT * FROM (
+                   SELECT b.id, b.title, b.author,
                       (SELECT COUNT(*) FROM favorites f WHERE f.book_id=b.id
                        AND f.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS likes,
                       (SELECT COUNT(*) FROM reading_events r WHERE r.book_id=b.id
                        AND r.read_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS reads
-               FROM books b WHERE likes > 0 OR reads > 0
+                   FROM books b
+               ) AS ranked WHERE likes > 0 OR reads > 0
                ORDER BY reads DESC, likes DESC LIMIT 5"""
         ).fetchall()
         recent = db.execute(
@@ -642,20 +682,33 @@ def analytics(_: Annotated[Any, Depends(require_admin)]) -> dict[str, Any]:
                WHERE created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)
                ORDER BY created_at DESC LIMIT 8"""
         ).fetchall()
-        activity = db.execute(
-            """WITH RECURSIVE days(day) AS (
-                   SELECT date('now', '-6 days')
-                   UNION ALL SELECT date(day, '+1 day') FROM days WHERE day < date('now')
-               )
-               SELECT days.day,
-                      (SELECT COUNT(*) FROM reading_events r WHERE date(r.read_at)=days.day
-                       AND r.read_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS reads,
-                      (SELECT COUNT(*) FROM favorites f WHERE date(f.created_at)=days.day
-                       AND f.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS saves,
-                      (SELECT COUNT(*) FROM users u WHERE date(u.created_at)=days.day
-                       AND u.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS signups
-               FROM days ORDER BY days.day"""
-        ).fetchall()
+        if os.getenv("DATABASE_URL"):
+            activity = db.execute(
+                """SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
+                          (SELECT COUNT(*) FROM reading_events r WHERE r.read_at::date=days.day
+                           AND r.read_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS reads,
+                          (SELECT COUNT(*) FROM favorites f WHERE f.created_at::date=days.day
+                           AND f.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS saves,
+                          (SELECT COUNT(*) FROM users u WHERE u.created_at::date=days.day
+                           AND u.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS signups
+                   FROM generate_series(CURRENT_DATE - interval '6 days', CURRENT_DATE, interval '1 day') AS days(day)
+                   ORDER BY days.day"""
+            ).fetchall()
+        else:
+            activity = db.execute(
+                """WITH RECURSIVE days(day) AS (
+                       SELECT date('now', '-6 days')
+                       UNION ALL SELECT date(day, '+1 day') FROM days WHERE day < date('now')
+                   )
+                   SELECT days.day,
+                          (SELECT COUNT(*) FROM reading_events r WHERE date(r.read_at)=days.day
+                           AND r.read_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS reads,
+                          (SELECT COUNT(*) FROM favorites f WHERE date(f.created_at)=days.day
+                           AND f.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS saves,
+                          (SELECT COUNT(*) FROM users u WHERE date(u.created_at)=days.day
+                           AND u.created_at > (SELECT reset_at FROM analytics_state WHERE singleton_id=1)) AS signups
+                   FROM days ORDER BY days.day"""
+            ).fetchall()
         categories = db.execute(
             """SELECT category, COUNT(*) AS books,
                       (SELECT COUNT(*) FROM favorites f JOIN books saved ON saved.id=f.book_id
@@ -713,7 +766,7 @@ def create_book(payload: BookInput, user: Annotated[Any, Depends(require_admin)]
     with connect() as db:
         cursor = db.execute(
             """INSERT INTO books(title, author, description, cover, category, is_published, created_by)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id""",
             (
                 payload.title.strip(),
                 user["username"],
@@ -724,11 +777,17 @@ def create_book(payload: BookInput, user: Annotated[Any, Depends(require_admin)]
                 user["id"],
             ),
         )
-        book_id = cursor.lastrowid
+        book_id = cursor.fetchone()["id"]
         for number, content in enumerate(payload.pages, start=1):
             db.execute(
                 "INSERT INTO pages(book_id, page_number, content) VALUES (?, ?, ?)",
                 (book_id, number, sanitize_html(content)),
+            )
+        if payload.is_published:
+            db.execute(
+                """INSERT INTO notifications(user_id, book_id)
+                   SELECT id, ? FROM users""",
+                (book_id,),
             )
         row = db.execute("SELECT * FROM books WHERE id=?", (book_id,)).fetchone()
         result = book_record(db, row)
@@ -740,7 +799,10 @@ def update_book(
     book_id: int, payload: BookInput, _: Annotated[Any, Depends(require_admin)]
 ) -> dict[str, Any]:
     with connect() as db:
-        if not db.execute("SELECT 1 FROM books WHERE id=?", (book_id,)).fetchone():
+        existing = db.execute(
+            "SELECT is_published FROM books WHERE id=?", (book_id,)
+        ).fetchone()
+        if not existing:
             raise HTTPException(status_code=404, detail="This volume could not be found.")
         db.execute(
             """UPDATE books SET title=?, description=?, cover=?, category=?, is_published=?,
@@ -759,6 +821,12 @@ def update_book(
             db.execute(
                 "INSERT INTO pages(book_id, page_number, content) VALUES (?, ?, ?)",
                 (book_id, number, sanitize_html(content)),
+            )
+        if payload.is_published and not existing["is_published"]:
+            db.execute(
+                """INSERT INTO notifications(user_id, book_id)
+                   SELECT id, ? FROM users""",
+                (book_id,),
             )
         row = db.execute("SELECT * FROM books WHERE id=?", (book_id,)).fetchone()
         result = book_record(db, row)

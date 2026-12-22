@@ -1,0 +1,14 @@
+#notification-count[hidden]{display:none}
+.notification-list{width:min(900px,calc(100% - 40px));margin:0 auto 80px;border:1px solid #604b34;background:#251b15}
+.notification-row{display:flex;width:100%;align-items:center;gap:18px;padding:20px 24px;border:0;border-bottom:1px solid #4b3729;background:transparent;color:inherit;text-align:left;transition:background .2s}
+.notification-row:last-child{border-bottom:0}
+.notification-row:hover{background:#ffffff08}
+.notification-row.unread{background:#c7a5680b}
+.notification-mark{display:grid;width:38px;height:38px;flex:none;place-items:center;border:1px solid #806642;border-radius:50%;color:#c7a568;font-size:17px}
+.notification-copy{display:grid;min-width:0;flex:1;gap:5px}
+.notification-copy strong{color:#e9d8bd;font:20px var(--serif)}
+.notification-copy>span{overflow:hidden;color:#c7b69a;text-overflow:ellipsis;white-space:nowrap}
+.notification-copy small{color:#9e896d;font-size:10px}
+.notification-row.unread .notification-copy strong{color:#e2c17b}
+.notification-open{color:#c7a568;font-size:10px;white-space:nowrap}
+@media(max-width:720px){.notification-list{width:calc(100% - 36px)}.notification-row{gap:12px;padding:16px}.notification-copy strong{font-size:18px}.notification-open{font-size:0}.notification-open::after{content:"↗";font-size:15px}}

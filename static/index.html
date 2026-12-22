@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/studio.css">
   <link rel="stylesheet" href="/static/details.css">
+  <link rel="stylesheet" href="/static/notifications.css">
 </head>
 <body>
   <div class="intro" id="intro" aria-label="Loading Cosmic Ink">
@@ -30,6 +31,7 @@
         <button class="nav-link active" data-nav="home">The Library</button>
         <button class="nav-link" data-nav="collections">Fellowship</button>
         <button class="nav-link" data-nav="collection">My Collection <span class="collection-count" id="collection-count">0</span></button>
+        <button class="nav-link" data-nav="notifications">Notices <span class="collection-count" id="notification-count" hidden>0</span></button>
         <button class="nav-link" data-nav="scroll">Scroll</button>
       </nav>
       <div class="account-area" id="account-area">
@@ -87,6 +89,12 @@
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> YOUR PRIVATE LITTLE CORNER</div><h1>My <em>Collection</em></h1><p>Every volume you have tucked away, gathered in one place.</p></div>
         <div class="book-grid" id="collection-grid"></div>
         <div class="empty-state" id="empty-collection" hidden><span>♡</span><h3>Your shelves are waiting</h3><p>Tap the little heart on any book to save it here.</p><button class="button button-outline" data-nav="home">Return to the library</button></div>
+      </section>
+
+      <section class="view" id="view-notifications">
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> NEW WORDS FROM THE KEEPER</div><h1>Your <em>Notices</em></h1><p>Be the first to know when a new volume joins the open shelves.</p></div>
+        <div class="notification-list" id="notification-list"></div>
+        <div class="empty-state" id="empty-notifications" hidden><span>✧</span><h3>No new notices</h3><p>When a new volume is published, you will find its announcement here.</p><button class="button button-outline" data-nav="home">Return to the library</button></div>
       </section>
 
       <section class="view" id="view-collections">
