@@ -13,6 +13,8 @@ class HybridRow(dict[str, Any]):
 
 
 def postgres_row_factory(cursor: Any) -> Any:
+    if cursor.description is None:
+        return tuple
     columns = [column.name for column in cursor.description]
 
     def make_row(values: tuple[Any, ...]) -> HybridRow:
