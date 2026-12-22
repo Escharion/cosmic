@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17100d">
+  <meta name="description" content="Cosmic Ink is a candlelit library of poetry, stories, and treasured collections.">
+  <title>Cosmic Ink — a library for the soul</title>
+  <link rel="icon" type="image/svg+xml" href="/static/sword.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <link rel="stylesheet" href="/static/details.css">
+</head>
+<body>
+  <div class="intro" id="intro" aria-label="Loading Cosmic Ink">
+    <div class="intro-mark"><img class="sword" src="/static/sword.svg" alt=""><span class="water"></span></div>
+    <div class="intro-title">COSMIC <i>INK</i></div>
+    <div class="intro-caption">a library for the soul</div>
+  </div>
+  <div id="app" class="app-shell" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" data-nav="home" aria-label="Cosmic Ink home">
+        <img class="brand-sword" src="/static/sword.svg" alt="">
+        <span><b>COSMIC <i>INK</i></b><small>A LIBRARY FOR THE SOUL</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-nav="home">The Library</button>
+        <button class="nav-link" data-nav="collections">Fellowship</button>
+        <button class="nav-link" data-nav="collection">My Collection <span class="collection-count" id="collection-count">0</span></button>
+        <button class="nav-link" data-nav="scroll">Scroll</button>
+      </nav>
+      <div class="account-area" id="account-area">
+        <button class="quiet-button" data-action="login">Sign in</button>
+        <button class="button button-small" data-action="signup">Join the library <span>↗</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="view active" id="view-home">
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> A GATHERING PLACE FOR WORDS <span class="eyebrow-rule"></span></div>
+            <h1>Some stories<br>are <em>written in the stars.</em></h1>
+            <p class="hero-lede">Enter a quieter world. Find the words you needed, and keep the ones that found you.</p>
+            <button class="button button-gold" data-scroll="shelves">Wander the stacks <span>↓</span></button>
+            <div class="hero-note"><span class="seal">✦</span> A living library, tended by its readers</div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="moon-halo"></div><div class="hero-arch"></div>
+            <div class="hero-book book-back"></div><div class="hero-book book-front"></div>
+            <div class="hero-rose">✿</div><div class="hero-glint">✧</div>
+            <div class="hero-art-caption">Vol. I&nbsp; · &nbsp;The first light</div>
+          </div>
+          <div class="hero-side-note">EST. UNDER A MIDNIGHT SKY&nbsp; · &nbsp;NO. 001</div>
+        </section>
+
+        <section class="quote-strip">
+          <span class="quote-ornament">❧</span>
+          <p>“Between one quiet breath and the next, a whole sky waits to be named.”</p>
+          <span class="quote-credit">— A NOTE FROM THE LIBRARY</span>
+          <span class="quote-ornament">❧</span>
+        </section>
+
+        <section class="shelf-section" id="shelves">
+          <div class="section-heading">
+            <div><div class="eyebrow"><span class="eyebrow-rule"></span> THE OPEN SHELVES</div><h2>Find your next <em>feeling.</em></h2></div>
+            <div class="shelf-controls"><label class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Search poems, authors…" aria-label="Search poems and authors"></label>
+              <select id="sort-select" aria-label="Sort books"><option value="popular">Most loved</option><option value="read">Most read</option><option value="new">Newly written</option></select></div>
+          </div>
+          <div class="category-row" id="category-row">
+            <button class="category active" data-category="">All verses</button><button class="category" data-category="Love">Love</button><button class="category" data-category="Longing">Longing</button><button class="category" data-category="Reflection">Reflection</button><button class="category" data-category="Gothic">Gothic</button>
+          </div>
+          <div class="book-grid" id="book-grid"></div>
+          <div class="empty-state" id="empty-books" hidden><span>✧</span><h3>No pages turned yet</h3><p>Try another search, or return to all verses.</p></div>
+        </section>
+
+        <section class="invitation">
+          <div class="invitation-star">✦</div><div><div class="eyebrow">YOUR STORY BELONGS HERE</div><h2>Make room for <em>wonder.</em></h2><p>Gather the verses you love. Share your collection, or keep it close as a secret garden.</p></div>
+          <button class="button button-outline" data-action="signup">Find your place <span>↗</span></button>
+        </section>
+      </section>
+
+      <section class="view" id="view-collection">
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> YOUR PRIVATE LITTLE CORNER</div><h1>My <em>Collection</em></h1><p>Every volume you have tucked away, gathered in one place.</p></div>
+        <div class="book-grid" id="collection-grid"></div>
+        <div class="empty-state" id="empty-collection" hidden><span>♡</span><h3>Your shelves are waiting</h3><p>Tap the little heart on any book to save it here.</p><button class="button button-outline" data-nav="home">Return to the library</button></div>
+      </section>
+
+      <section class="view" id="view-collections">
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> THE FELLOWSHIP OF READERS</div><h1>Other souls, <em>other shelves.</em></h1><p>Wander through public collections and discover the books their keepers treasure.</p></div>
+        <div id="fellowship-grid" class="fellowship-grid"></div>
+        <div class="empty-state" id="empty-fellowship" hidden><span>✧</span><h3>The fellowship is still gathering</h3><p>Be the first to make your collection public.</p></div>
+      </section>
+
+      <section class="view" id="view-scroll">
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> A LETTER FOR THE KEEPER</div><h1>Send a <em>Scroll.</em></h1><p>Share a thought, a question, or a note for the keeper of this library.</p></div>
+        <form id="scroll-form" class="scroll-form">
+          <label class="field-label">Your subject <span class="field-hint">Optional</span><input id="scroll-subject" maxlength="120" placeholder="A small heading for your letter"></label>
+          <label class="field-label">Your message<textarea id="scroll-body" maxlength="5000" rows="8" required placeholder="Write what is on your mind…"></textarea></label>
+          <p class="form-error" id="scroll-error" role="alert"></p>
+          <button class="button button-gold" id="send-scroll" type="submit">Send your scroll <span>↗</span></button>
+        </form>
+      </section>
+
+      <section class="view" id="view-studio">
+        <div class="page-heading studio-heading"><div><div class="eyebrow"><span class="eyebrow-rule"></span> THE KEEPER'S SCRIPTORIUM</div><h1>Words into <em>wonder.</em></h1><p>Write, illuminate, and send your volumes into the world.</p></div><div class="studio-heading-actions"><button class="button button-outline" id="reset-analytics">Reset statistics</button><button class="button button-gold" id="new-book">＋ Begin a new volume</button></div></div>
+        <div id="analytics" class="analytics-grid"></div>
+        <div class="studio-insights">
+          <section class="insight-card"><div class="eyebrow">GATHERED MOST OFTEN</div><h2>Most treasured volumes</h2><div id="most-liked-books"></div></section>
+          <section class="insight-card"><div class="eyebrow">PAGES TURNED</div><h2>Most read volumes</h2><div id="most-read-books"></div></section>
+          <section class="insight-card"><div class="eyebrow">NEW TO THE FELLOWSHIP</div><h2>Recent readers</h2><div id="recent-readers"></div></section>
+          <section class="insight-card"><div class="eyebrow">LETTERS FROM THE FELLOWSHIP</div><h2>Scrolls from readers <small id="scroll-total"></small></h2><div id="admin-scrolls"></div></section>
+        </div>
+        <div class="studio-charts">
+          <section class="insight-card"><div class="eyebrow">THE LAST SEVEN DAYS</div><h2>Library activity</h2><p class="chart-legend"><span>Reads</span><span>Saves</span><span>New accounts</span></p><div id="activity-chart" class="activity-chart"></div></section>
+          <section class="insight-card"><div class="eyebrow">WHAT READERS SEEK</div><h2>By shelf</h2><div id="category-chart" class="category-chart"></div></section>
+        </div>
+        <div class="studio-layout"><section class="studio-panel editor-panel"><div class="panel-heading"><div><div class="eyebrow" id="editor-kicker">A FRESH PAGE</div><h2 id="editor-heading">New volume</h2></div><span class="panel-seal">❧</span></div>
+            <form id="book-form"><input type="hidden" id="book-id"><label class="field-label">Title<input id="book-title" required maxlength="160" placeholder="The name of your volume"></label>
+              <label class="field-label">A note for the reader<textarea id="book-description" maxlength="3000" rows="2" placeholder="What lives between these pages?"></textarea></label>
+              <div id="cover-preview" class="cover-preview cover-lantern" aria-label="Portrait closed-book cover preview"><div class="cover-preview-frame"><span>A COSMIC INK VOLUME</span><strong id="cover-preview-title">Untitled volume</strong><small>by Emmanuel</small></div></div>
+              <div class="field-row"><label class="field-label">Cover style<select id="book-cover"><option value="lantern">Automatic · Lantern & amber</option><option value="moon">Automatic · Moonlit blue</option><option value="roses">Automatic · Rose & wine</option><option value="map">Automatic · Moss & parchment</option><option value="custom">Upload my own picture</option></select></label><label class="field-label">Shelf<select id="book-category"><option>Poetry</option><option>Love</option><option>Longing</option><option>Reflection</option><option>Gothic</option></select></label></div>
+              <div id="custom-cover-wrap" hidden><label class="field-label">Upload your cover picture<input id="custom-cover-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field-label">Or use an HTTPS image URL<input id="custom-cover" type="url" placeholder="https://…"></label><small class="cover-hint">PNG, JPEG, or WebP · under 1 MB · cropped to the portrait cover</small></div>
+              <label class="field-label">First page <span class="field-hint">Use the little tools to shape your words.</span></label>
+              <div class="format-toolbar" role="toolbar" aria-label="Writing tools"><button type="button" data-format="bold" aria-label="Bold"><b>B</b></button><button type="button" data-format="italic" aria-label="Italic"><i>I</i></button><button type="button" data-format="underline" aria-label="Underline"><u>U</u></button><label class="text-color-tool" title="Text color">A<input type="color" id="text-color" aria-label="Text color"></label><span></span><button type="button" data-block="h2">Heading</button><button type="button" data-block="blockquote">❝ Quote</button><button type="button" data-block="insertUnorderedList">• List</button><button type="button" id="add-page">＋ Page</button></div>
+              <div id="page-editors"></div>
+              <div class="publish-row"><label class="checkbox-label"><input id="book-published" type="checkbox" checked> Publish to the library</label><button class="button button-gold" type="submit" id="save-book">Save volume <span>↗</span></button></div>
+            </form>
+          </section>
+          <section class="studio-panel"><div class="panel-heading"><div><div class="eyebrow">YOUR MANUSCRIPTS</div><h2>Published books & drafts</h2></div><span class="panel-seal">✦</span></div><div id="admin-book-list" class="admin-book-list"></div></section>
+        </div>
+      </section>
+    </main>
+    <footer><span class="footer-brand">COSMIC <i>INK</i></span><span>May the words you find here find you well.</span><span>MADE UNDER THE SAME STARS ✦</span></footer>
+  </div>
+
+  <dialog id="auth-dialog" class="modal auth-modal"><button class="modal-close" data-close="auth-dialog" aria-label="Close">×</button><div class="eyebrow"><span class="eyebrow-rule"></span> THE DOOR IS OPEN <span class="eyebrow-rule"></span></div><img class="auth-mark" src="/static/sword.svg" alt=""><h2 id="auth-title">Come on <em>in.</em></h2><p id="auth-subtitle">Your quiet corner of the library is waiting.</p>
+    <form id="auth-form"><label class="field-label">Your name in the ledger<input name="username" autocomplete="username" minlength="2" maxlength="32" required></label><div id="signup-fields"><label class="field-label">An email for your account<input name="email" type="email" autocomplete="email" maxlength="254"></label></div>
+      <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="auth-error" role="alert"></p><button class="button button-gold auth-submit" id="auth-submit">Sign in to Cosmic Ink <span>↗</span></button></form>
+    <button class="auth-swap" id="auth-swap">New here? <u>Join the library</u></button><div class="modal-footnote">A little privacy, a lot of poetry.</div>
+  </dialog>
+
+  <dialog id="reader-dialog" class="modal reader-modal"><button class="modal-close" data-close="reader-dialog" aria-label="Close">×</button><div id="reader-content"></div></dialog>
+  <dialog id="scroll-dialog" class="modal scroll-dialog"><button class="modal-close" data-close="scroll-dialog" aria-label="Close">×</button><div class="eyebrow">A SCROLL FOR THE KEEPER</div><h2 id="scroll-dialog-subject"></h2><div class="scroll-sender" id="scroll-dialog-sender"></div><article id="scroll-dialog-body" class="scroll-message-body"></article></dialog>
+  <dialog id="reset-analytics-dialog" class="modal delete-modal"><button class="modal-close" data-close="reset-analytics-dialog" aria-label="Close">×</button><div class="eyebrow">A FRESH LEDGER</div><h2>Reset <em>statistics?</em></h2><p>Analytics will start counting from zero. Books, reader accounts, saved collections, and received scrolls will remain unchanged.</p><div class="delete-actions"><button class="button button-outline" data-close="reset-analytics-dialog">Cancel</button><button class="button button-danger" id="confirm-reset-analytics">Reset statistics</button></div></dialog>
+  <dialog id="delete-book-dialog" class="modal delete-modal"><button class="modal-close" data-close="delete-book-dialog" aria-label="Close">×</button><div class="eyebrow">REMOVE FROM THE LIBRARY</div><h2>Delete <em id="delete-book-title">this volume?</em></h2><p>This permanently removes the book and its pages, saved collection entries, and reading history.</p><div class="delete-actions"><button class="button button-outline" data-close="delete-book-dialog">Cancel</button><button class="button button-danger" id="confirm-delete-book">Delete volume</button></div></dialog>
+
+  <dialog id="settings-dialog" class="modal settings-modal"><button class="modal-close" data-close="settings-dialog" aria-label="Close">×</button>
+    <div class="eyebrow"><span class="eyebrow-rule"></span> YOUR CORNER OF THE LIBRARY</div><h2>Account <em>settings.</em></h2>
+    <section class="settings-identity"><div class="settings-avatar" id="settings-avatar">✧</div><div><span class="settings-label">YOUR NAME IN THE LEDGER</span><strong id="settings-username">Reader</strong><small id="settings-email"></small></div></section>
+    <div class="settings-privacy"><div><strong>Let others find your shelves</strong><small>When public, other readers can browse your collection.</small></div><label class="switch"><input type="checkbox" id="settings-privacy"><span></span></label></div>
+    <form id="profile-form"><div class="settings-form-title">Your profile</div><label class="field-label">Choose an image (saved to your profile immediately)<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field-label">Or add an image URL<input id="avatar-url" type="url" placeholder="https://…"></label><label class="field-label">A few words about you<textarea id="profile-bio" maxlength="500" rows="2"></textarea></label><p class="form-error" id="profile-error"></p><button class="button button-gold auth-submit">Save profile <span>↗</span></button></form>
+    <div class="settings-actions"><button class="button button-outline" id="settings-logout">Sign out</button><button class="danger-link" id="open-delete-account">Delete account</button></div>
+    <div class="modal-footnote">Your shelves, your story, your say.</div>
+  </dialog>
+
+  <dialog id="delete-account-dialog" class="modal delete-modal"><button class="modal-close" data-close="delete-account-dialog" aria-label="Close">×</button><div class="eyebrow">A FINAL PAGE</div><h2>Leave the <em>library?</em></h2><p>This permanently removes your account and collection. This cannot be undone.</p>
+    <form id="delete-account-form"><label class="field-label">Enter your password<input id="delete-password" type="password" autocomplete="current-password" required></label><label class="field-label">Type <strong>DELETE</strong> to confirm<input id="delete-confirmation" required autocomplete="off"></label><p class="form-error" id="delete-error"></p><div class="delete-actions"><button type="button" class="button button-outline" data-close="delete-account-dialog">Keep my account</button><button class="button button-danger">Delete forever</button></div></form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

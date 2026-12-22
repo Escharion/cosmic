@@ -1,0 +1,26 @@
+.studio-insights{padding:0 clamp(24px,8vw,130px) 25px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.insight-card{min-width:0;border:1px solid #604b34;background:#251b15;padding:18px}
+.insight-card h2{font:24px var(--serif);color:#e9d8bd;margin:8px 0 14px}
+.insight-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #4b3729}
+.insight-rank{color:#bd9b60;font:italic 13px var(--display);width:22px;flex:none}
+.insight-row div{min-width:0;flex:1}
+.insight-row strong,.insight-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.insight-row strong{color:#e3d2b8;font:17px var(--serif)}
+.insight-row small,.insight-date{color:#9e896d;font-size:9px;margin-top:3px}
+.insight-count{color:#c6a665;font:italic 12px var(--display);white-space:nowrap}
+.scroll-inbox-row{width:100%;border:0;border-top:1px solid #4b3729;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.scroll-inbox-row:hover{background:#ffffff08}
+.scroll-inbox-row.unread .insight-rank,.scroll-inbox-row.unread strong{color:#e2c17b}
+.scroll-row-content{min-width:0;flex:1}
+.scroll-dialog{width:min(640px,calc(100% - 28px));text-align:left}
+.scroll-dialog>h2{font:32px var(--serif);color:#efe0ca;margin:12px 0}
+.scroll-sender{border-bottom:1px solid #59422e;padding-bottom:12px;color:#a38c6d;font-size:10px}
+.scroll-message-body{padding-top:18px;color:#d9c8ac;font:16px/1.7 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.scroll-form{width:min(680px,calc(100% - 40px));margin:0 auto 80px;padding:26px;border:1px solid #604b34;background:#251b15}
+.scroll-form textarea{resize:vertical;min-height:180px}
+.scroll-form .button{margin-top:8px}
+.studio-heading-actions{display:flex;align-items:center;gap:10px}
+.admin-delete-book{border:1px solid #79534a;background:transparent;color:#dba092;padding:7px 10px;font-size:9px}
+.admin-delete-book:hover{background:#713e3533;border-color:#c07768}
+@media(max-width:1050px){.studio-insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.studio-insights{padding:0 18px 20px;grid-template-columns:1fr}.studio-heading-actions{flex-wrap:wrap;justify-content:flex-start}}
