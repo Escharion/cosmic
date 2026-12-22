@@ -34,6 +34,12 @@ Open <http://127.0.0.1:8000>. The database is created at `data/cosmic_ink.db`; c
 - Book page markup is restricted to a small formatting allowlist before it is saved. Profile image uploads are limited to 1 MB.
 - Readers can permanently delete their own account after confirming their password and typing `DELETE`. This removes their profile, saved collection, and sessions; the admin account is protected. Reading events are retained without their former user association for aggregate analytics.
 
+### Vercel deployment
+
+The repository includes `vercel.json` for routing FastAPI through the Vercel Python runtime. On Vercel, the application uses `/tmp/cosmic_ink.db` when `DATABASE_PATH` is not set because the deployed source filesystem is read-only. Set `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` as Vercel environment variables for the Production environment.
+
+SQLite writes in `/tmp` are ephemeral and may not be shared across serverless instances or survive redeployments, cold-start isolation, or instance replacement. The Vercel configuration makes the app start, but a managed persistent database is required for reliable production data.
+
 ## Main paths
 
 - `app/main.py` — API routes, validation, authentication, and admin features.

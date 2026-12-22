@@ -5,9 +5,18 @@ from pathlib import Path
 from typing import Iterator
 
 
+def get_database_path() -> Path:
+    configured_path = os.getenv("DATABASE_PATH")
+    if configured_path:
+        return Path(configured_path)
+    if os.getenv("VERCEL"):
+        return Path("/tmp/cosmic_ink.db")
+    return Path("data/cosmic_ink.db")
+
+
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    database_path = Path(os.getenv("DATABASE_PATH", "data/cosmic_ink.db"))
+    database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(database_path, timeout=10)
     connection.row_factory = sqlite3.Row
