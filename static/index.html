@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17100d">
   <meta name="description" content="Cosmic Ink is a candlelit library of poetry, stories, and treasured collections.">
   <title>Cosmic Ink — a library for the soul</title>
-  <link rel="icon" type="image/svg+xml" href="/static/sword.svg">
+  <link rel="icon" type="image/svg+xml" href="/static/cosmic-ink-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,14 +17,15 @@
 </head>
 <body>
   <div class="intro" id="intro" aria-label="Loading Cosmic Ink">
-    <div class="intro-mark"><img class="sword" src="/static/sword.svg" alt=""><span class="water"></span></div>
+    <div class="intro-mark"><img class="intro-mark-image" src="/static/cosmic-ink-mark.svg" alt=""><span class="water"></span></div>
+    <svg class="intro-signature" viewBox="0 0 160 52" aria-hidden="true"><path id="intro-signature-path"></path></svg>
     <div class="intro-title">COSMIC <i>INK</i></div>
     <div class="intro-caption">a library for the soul</div>
   </div>
   <div id="app" class="app-shell" hidden>
     <header class="topbar">
       <a class="brand" href="#" data-nav="home" aria-label="Cosmic Ink home">
-        <img class="brand-sword" src="/static/sword.svg" alt="">
+        <img class="brand-mark" src="/static/cosmic-ink-mark.svg" alt="">
         <span><b>COSMIC <i>INK</i></b><small>A LIBRARY FOR THE SOUL</small></span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
@@ -148,7 +149,7 @@
     <footer><span class="footer-brand">COSMIC <i>INK</i></span><span>May the words you find here find you well.</span><span>MADE UNDER THE SAME STARS ✦</span></footer>
   </div>
 
-  <dialog id="auth-dialog" class="modal auth-modal"><button class="modal-close" data-close="auth-dialog" aria-label="Close">×</button><div class="eyebrow"><span class="eyebrow-rule"></span> THE DOOR IS OPEN <span class="eyebrow-rule"></span></div><img class="auth-mark" src="/static/sword.svg" alt=""><h2 id="auth-title">Come on <em>in.</em></h2><p id="auth-subtitle">Your quiet corner of the library is waiting.</p>
+  <dialog id="auth-dialog" class="modal auth-modal"><button class="modal-close" data-close="auth-dialog" aria-label="Close">×</button><div class="eyebrow"><span class="eyebrow-rule"></span> THE DOOR IS OPEN <span class="eyebrow-rule"></span></div><img class="auth-mark" src="/static/cosmic-ink-mark.svg" alt=""><h2 id="auth-title">Come on <em>in.</em></h2><p id="auth-subtitle">Your quiet corner of the library is waiting.</p>
     <form id="auth-form"><label class="field-label">Your Cosmic Ink name<input name="username" autocomplete="username" minlength="2" maxlength="32" required><span class="field-hint" id="identity-preview">Use your name, or name@cosmicink to sign in.</span></label><div id="signup-fields"><p class="identity-note">Your sign-in identity will be <strong id="identity-value">name@cosmicink</strong>. This is an in-app identity, not an email inbox.</p></div>
       <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="auth-error" role="alert"></p><button class="button button-gold auth-submit" id="auth-submit">Sign in to Cosmic Ink <span>↗</span></button></form>
     <button class="auth-swap" id="auth-swap">New here? <u>Join the library</u></button><div class="modal-footnote">A little privacy, a lot of poetry.</div>

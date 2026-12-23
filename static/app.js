@@ -723,6 +723,20 @@ $("#delete-account-form").addEventListener("submit", async event => {
 });
 
 async function start() {
+  const signature = $("#intro-signature-path");
+  if (signature) {
+    const flourishes = [
+      "M8 37C18 27 22 12 27 15c7 4-9 24-5 24 5 0 12-17 16-17 5 0-5 16-1 17 6 1 11-14 16-14 6 0-3 13 2 14 9 2 12-14 18-14 6 0-1 12 5 13 8 2 13-9 20-10 7-1 10 6 17 2 7-4 12-7 18-6",
+      "M7 34C17 35 20 19 25 18c7-1-2 17 2 18 5 1 10-13 15-13 5 0-3 14 2 14 6 0 11-17 17-17 6 0-1 15 4 16 6 1 11-11 17-11 7 0 10 8 17 5 7-3 12-7 20-6",
+      "M8 38C15 28 22 21 27 22c6 1-7 15-2 17 4 2 12-15 17-14 5 1-2 13 3 14 6 1 10-15 16-15 6 0 0 13 5 14 6 1 10-10 16-10 7 0 10 8 17 5 6-2 12-7 20-6",
+      "M8 36C16 32 21 15 27 17c7 2-6 21-1 22 4 1 11-16 16-15 5 1-1 14 4 15 6 1 11-16 17-15 5 1 0 13 5 14 7 1 12-12 18-11 8 0 10 8 17 5 7-3 12-7 20-6"
+    ];
+    signature.setAttribute("d", flourishes[Math.floor(Math.random() * flourishes.length)]);
+    const length = signature.getTotalLength();
+    signature.style.strokeDasharray = `${length}`;
+    signature.style.strokeDashoffset = `${length}`;
+    requestAnimationFrame(() => signature.classList.add("writing"));
+  }
   await new Promise(resolve => setTimeout(resolve, 1150));
   $("#intro").classList.add("out");
   $("#app").hidden = false;
