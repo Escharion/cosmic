@@ -106,8 +106,11 @@
       <section class="view" id="view-scroll">
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> A LETTER FOR THE KEEPER</div><h1>Send a <em>Scroll.</em></h1><p>Share a thought, a question, or a note for the keeper of this library.</p></div>
         <form id="scroll-form" class="scroll-form">
+          <div class="scroll-form-intro"><span aria-hidden="true">❧</span><div><div class="eyebrow">UNROLL A FRESH PAGE</div><p>Take your time. The keeper is listening.</p></div><span aria-hidden="true">❧</span></div>
           <label class="field-label">Your subject <span class="field-hint">Optional</span><input id="scroll-subject" maxlength="120" placeholder="A small heading for your letter"></label>
-          <label class="field-label">Your message<textarea id="scroll-body" maxlength="5000" rows="8" required placeholder="Write what is on your mind…"></textarea></label>
+          <label class="field-label">Your message
+            <span class="scroll-paper"><textarea id="scroll-body" maxlength="5000" rows="8" required placeholder="Let your words find their way onto this page…"></textarea></span>
+          </label>
           <p class="form-error" id="scroll-error" role="alert"></p>
           <button class="button button-gold" id="send-scroll" type="submit">Send your scroll <span>↗</span></button>
         </form>
