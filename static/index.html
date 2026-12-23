@@ -146,7 +146,7 @@
   </div>
 
   <dialog id="auth-dialog" class="modal auth-modal"><button class="modal-close" data-close="auth-dialog" aria-label="Close">×</button><div class="eyebrow"><span class="eyebrow-rule"></span> THE DOOR IS OPEN <span class="eyebrow-rule"></span></div><img class="auth-mark" src="/static/sword.svg" alt=""><h2 id="auth-title">Come on <em>in.</em></h2><p id="auth-subtitle">Your quiet corner of the library is waiting.</p>
-    <form id="auth-form"><label class="field-label">Your name in the ledger<input name="username" autocomplete="username" minlength="2" maxlength="32" required></label><div id="signup-fields"><label class="field-label">An email for your account<input name="email" type="email" autocomplete="email" maxlength="254"></label></div>
+    <form id="auth-form"><label class="field-label">Your Cosmic Ink name<input name="username" autocomplete="username" minlength="2" maxlength="32" required><span class="field-hint" id="identity-preview">Use your name, or name@cosmicink to sign in.</span></label><div id="signup-fields"><p class="identity-note">Your sign-in identity will be <strong id="identity-value">name@cosmicink</strong>. This is an in-app identity, not an email inbox.</p></div>
       <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="auth-error" role="alert"></p><button class="button button-gold auth-submit" id="auth-submit">Sign in to Cosmic Ink <span>↗</span></button></form>
     <button class="auth-swap" id="auth-swap">New here? <u>Join the library</u></button><div class="modal-footnote">A little privacy, a lot of poetry.</div>
   </dialog>
@@ -158,7 +158,7 @@
 
   <dialog id="settings-dialog" class="modal settings-modal"><button class="modal-close" data-close="settings-dialog" aria-label="Close">×</button>
     <div class="eyebrow"><span class="eyebrow-rule"></span> YOUR CORNER OF THE LIBRARY</div><h2>Account <em>settings.</em></h2>
-    <section class="settings-identity"><div class="settings-avatar" id="settings-avatar">✧</div><div><span class="settings-label">YOUR NAME IN THE LEDGER</span><strong id="settings-username">Reader</strong><small id="settings-email"></small></div></section>
+    <section class="settings-identity"><div class="settings-avatar" id="settings-avatar">✧</div><div><span class="settings-label">YOUR COSMIC INK ID</span><strong id="settings-username">Reader</strong><small id="settings-email"></small></div></section>
     <div class="settings-privacy"><div><strong>Let others find your shelves</strong><small>When public, other readers can browse your collection.</small></div><label class="switch"><input type="checkbox" id="settings-privacy"><span></span></label></div>
     <form id="profile-form"><div class="settings-form-title">Your profile</div><label class="field-label">Choose an image (saved to your profile immediately)<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field-label">Or add an image URL<input id="avatar-url" type="url" placeholder="https://…"></label><label class="field-label">A few words about you<textarea id="profile-bio" maxlength="500" rows="2"></textarea></label><p class="form-error" id="profile-error"></p><button class="button button-gold auth-submit">Save profile <span>↗</span></button></form>
     <div class="settings-actions"><button class="button button-outline" id="settings-logout">Sign out</button><button class="danger-link" id="open-delete-account">Delete account</button></div>

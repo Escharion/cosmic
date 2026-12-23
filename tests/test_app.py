@@ -4,27 +4,17 @@ import unittest
 
 
 _database = tempfile.TemporaryDirectory()
-os.environ["DATABASE_PATH"] = os.path.join(_database.name, "test.db")
+os.environ["JSON_DB_PATH"] = os.path.join(_database.name, "test.json")
+os.environ.pop("UPSTASH_REDIS_REST_URL", None)
+os.environ.pop("UPSTASH_REDIS_REST_TOKEN", None)
+os.environ.pop("VERCEL", None)
 os.environ["ADMIN_USERNAME"] = "ESCHARION"
-os.environ["ADMIN_EMAIL"] = "admin@example.test"
 os.environ["ADMIN_PASSWORD"] = "test-admin-password"
 os.environ["COOKIE_SECURE"] = "false"
 
 from fastapi.testclient import TestClient
 
-from app.db import PostgresConnection
 from app.main import app, sanitize_html
-
-
-class RecordingConnection:
-    def __init__(self) -> None:
-        self.query = ""
-        self.parameters = ()
-
-    def execute(self, query: str, parameters: tuple = ()) -> "RecordingConnection":
-        self.query = query
-        self.parameters = parameters
-        return self
 
 
 class CosmicInkAPITests(unittest.TestCase):
@@ -38,38 +28,45 @@ class CosmicInkAPITests(unittest.TestCase):
         cls.client_context.__exit__(None, None, None)
         _database.cleanup()
 
-    def test_postgres_adapter_translates_sqlite_query_syntax(self) -> None:
-        connection = RecordingConnection()
-        db = PostgresConnection(connection)
-        db.execute(
-            """SELECT * FROM users WHERE username=? COLLATE NOCASE
-               AND created_at >= datetime('now','-7 days')""",
-            ("Reader",),
-        )
-        self.assertIn("lower(username)=lower(%s)", connection.query)
-        self.assertIn("CURRENT_TIMESTAMP - interval '7 days'", connection.query)
-        self.assertEqual(connection.parameters, ("Reader",))
-
-        db.execute("INSERT OR IGNORE INTO analytics_state(singleton_id) VALUES (?)", (1,))
-        self.assertIn("INSERT INTO analytics_state", connection.query)
-        self.assertIn("ON CONFLICT DO NOTHING", connection.query)
-
     def test_registration_login_and_unlimited_password_length(self) -> None:
         password = "long-secret-" * 30
         response = self.client.post(
             "/api/auth/signup",
-            json={"username": "reader_one", "email": "reader@example.test", "password": password},
+            json={"username": "reader_one", "password": password},
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.cookies.get("cosmic_ink_session"))
         self.assertFalse(response.json()["user"]["is_admin"])
+        self.assertEqual(response.json()["user"]["email"], "reader_one@cosmicink")
 
         self.client.post("/api/auth/logout")
         response = self.client.post(
-            "/api/auth/login", json={"username": "reader_one", "password": password}
+            "/api/auth/login", json={"username": "reader_one@cosmicink", "password": password}
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["user"]["username"], "reader_one")
+
+    def test_signup_needs_no_email_and_generated_identity_is_case_insensitive(self) -> None:
+        signup = self.client.post(
+            "/api/auth/signup",
+            json={"username": "phantom", "password": "reading"},
+        )
+        self.assertEqual(signup.status_code, 201)
+        self.assertEqual(signup.json()["user"]["email"], "phantom@cosmicink")
+        self.client.post("/api/auth/logout")
+        login = self.client.post(
+            "/api/auth/login",
+            json={"username": "PHANTOM@COSMICINK", "password": "reading"},
+        )
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.json()["user"]["username"], "phantom")
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/signup",
+                json={"username": "phantom", "password": "other"},
+            ).status_code,
+            409,
+        )
 
     def test_private_collection_is_hidden_from_other_readers(self) -> None:
         self.client.post(
@@ -428,7 +425,7 @@ class CosmicInkAPITests(unittest.TestCase):
         )
         self.assertEqual(signup.status_code, 201)
         account = client.get("/api/me").json()["user"]
-        self.assertEqual(account["email"], "delete@example.test")
+        self.assertEqual(account["email"], "delete_me@cosmicink")
         self.assertTrue(account["is_public"])
         book_id = client.get("/api/books").json()["books"][0]["id"]
         client.post(f"/api/books/{book_id}/favorite")

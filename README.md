@@ -6,7 +6,7 @@ The keeper's Scriptorium includes a portrait manuscript editor with cover previe
 
 Administrators can reset analytics from the Scriptorium without deleting accounts, books, saved collections, or received Scroll messages; activity is measured from the reset time onward. Deleting a book permanently removes it and its pages, saved-collection entries, and reading history. The writing desk offers automatic cover designs or custom PNG, JPEG, and WebP cover uploads under 1 MB, as well as HTTPS image URLs. Volumes created in the Scriptorium are credited to Emmanuel.
 
-The application uses a small FastAPI backend, SQLite persistence, and a dependency-light HTML/CSS/JavaScript frontend. No frontend build step or UI framework is required.
+The application uses a small FastAPI backend, JSON records, and a dependency-light HTML/CSS/JavaScript frontend. Local development writes one JSON database file; Vercel uses durable Upstash Redis REST storage with atomic updates. No SQL database or frontend build step is required.
 
 ## Run locally
 
@@ -17,41 +17,54 @@ python -m pip install -r requirements.txt
 cp -n .env.example .env
 ```
 
-Edit `.env` and set a unique `ADMIN_PASSWORD` before starting. The admin account is created on first startup from `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. The application never stores the admin password in source code. If an account already exists for the configured username or email and is not an admin, startup stops rather than silently granting privileges.
+Edit `.env` and set a unique `ADMIN_PASSWORD` before starting. The admin account is created on first startup from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The application never stores the admin password in source code. Readers choose a 2–32 character name and receive an in-app identity such as `phantom@cosmicink`; it is not a real email address and cannot receive email or password-reset messages.
 
 ```sh
 python -m uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000>. The database is created at `data/cosmic_ink.db`; change `DATABASE_PATH` to choose another location. Four sample poetry volumes are added to an empty library on first start.
+Open <http://127.0.0.1:8000>. The JSON database is created at `data/cosmic_ink.json`; change `JSON_DB_PATH` to choose another location. Four sample poetry volumes are added to an empty library on first start.
 
 ## Production notes
 
-- Set `COOKIE_SECURE=true` when serving over HTTPS. Keep `.env`, the SQLite database, and backups out of source control.
-- Supply `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` through the deployment platform's secret manager; do not check credentials into source control.
+- Set `COOKIE_SECURE=true` when serving over HTTPS. Keep `.env`, the JSON database, and backups out of source control.
+- Supply `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and the Upstash credentials through the deployment platform's secret manager; do not check credentials into source control.
 - Session cookies are HttpOnly, SameSite=Lax, and backed by random, hashed, expiring database tokens.
-- Serve behind a TLS-terminating reverse proxy, restrict database file access, and arrange encrypted backups and monitoring. SQLite is intended for a single application instance; move to a managed database before scaling horizontally.
+- Local JSON storage is for development on one process. Production uses Upstash Redis as a durable key-value service, storing separate application documents as JSON and atomically applying concurrent updates.
 - Book page markup is restricted to a small formatting allowlist before it is saved. Profile image uploads are limited to 1 MB.
 - Readers can permanently delete their own account after confirming their password and typing `DELETE`. This removes their profile, saved collection, and sessions; the admin account is protected. Reading events are retained without their former user association for aggregate analytics.
 
 ### Vercel deployment
 
-The repository includes `vercel.json` for routing FastAPI through the Vercel Python runtime. Vercel's serverless filesystem is ephemeral, so configure a persistent Neon Postgres database:
+The repository includes `vercel.json` for routing FastAPI through the Vercel Python runtime. Vercel's filesystem is ephemeral; create an Upstash Redis database (for example through the Vercel Marketplace) and add these Production environment variables:
 
-1. Create a Neon project and copy its pooled Postgres connection string.
-2. In Vercel, open the project **Settings → Environment Variables** and add `DATABASE_URL` with that connection string for **Production**. Keep it secret.
-3. Keep `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` set for Production. Use a new, unique admin password.
-4. Redeploy. The app creates its schema and admin account in Neon on startup.
+1. `UPSTASH_REDIS_REST_URL`
+2. `UPSTASH_REDIS_REST_TOKEN`
+3. `ADMIN_USERNAME`
+4. `ADMIN_PASSWORD`
+5. `COOKIE_SECURE=true`
 
-The app uses SQLite locally unless `DATABASE_URL` is set. Neon becomes the shared persistent store for user accounts, login sessions, books, profile images, and notifications; existing data in Vercel's temporary SQLite database is not migrated automatically.
+Keep `JSON_STORE_PREFIX` at its default (`cosmicink:production`) or set a different prefix if sharing a Redis database. For an existing Neon installation, do not deploy/start the new app until the one-time migration below has completed: startup initializes an empty store, which would prevent the importer from safely writing the existing data. `/api/health` checks the persistent store connection. Do not remove the old Neon `DATABASE_URL` until migration and verification are complete.
+
+### Preserve existing data
+
+The migration reads the existing Neon database (or a local legacy SQLite file) and writes users, password hashes, sessions, books and pages, saved books, notices, reading history, scrolls, and analytics state to an empty Upstash store. Existing real email addresses are replaced with the app's non-deliverable `name@cosmicink` identities. First create the Upstash database, then put the old Neon `DATABASE_URL` and the new Upstash credentials in your local `.env`. Ensure `JSON_STORE_PREFIX` matches the value you will configure in Vercel. Run the migration from a trusted local machine:
+
+```sh
+python -m pip install -r requirements-migrate.txt
+python -m app.migrate_legacy
+```
+
+The importer refuses to overwrite a non-empty JSON store. After migration succeeds, add the same Upstash credentials and prefix to Vercel, deploy the new app, and verify it works before removing the old Neon `DATABASE_URL` or database.
 
 ## Main paths
 
 - `app/main.py` — API routes, validation, authentication, and admin features.
-- `app/db.py` — SQLite/Postgres connections, schema, and starter volumes.
+- `app/store.py` — local JSON persistence and atomic Upstash JSON-document storage.
+- `app/migrate_legacy.py` — one-time Neon/SQLite to JSON-store importer.
 - `app/security.py` — password hashing and session token helpers.
 - `static/` — the responsive reader interface and assets.
-- `tests/` — focused API and access-control tests.
+- `tests/` — focused API, identity, persistence, and access-control tests.
 
 ## Test
 

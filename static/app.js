@@ -225,10 +225,11 @@ function openAuth(mode = "login") {
   state.authMode = mode;
   $("#auth-error").textContent = "";
   $("#auth-title").innerHTML = mode === "signup" ? "Join the <em>fellowship.</em>" : "Come on <em>in.</em>";
-  $("#auth-subtitle").textContent = mode === "signup" ? "A name, an email, and a place among the pages." : "Your quiet corner of the library is waiting.";
+  $("#auth-subtitle").textContent = mode === "signup" ? "Choose your name in the fellowship; we will add @cosmicink." : "Your quiet corner of the library is waiting.";
   $("#signup-fields").hidden = mode !== "signup";
   $$("input", $("#signup-fields")).forEach(input => { input.required = mode === "signup"; });
   $("#auth-form").elements.username.required = true;
+  updateIdentityPreview();
   $("#auth-submit").innerHTML = mode === "signup" ? "Create your account <span>↗</span>" : "Sign in to Cosmic Ink <span>↗</span>";
   $("#auth-swap").innerHTML = mode === "signup" ? "Already know your way? <u>Sign in</u>" : "New here? <u>Join the library</u>";
   $("#auth-dialog").showModal();
@@ -517,7 +518,7 @@ $("#auth-form").addEventListener("submit", async event => {
   const fields = new FormData(event.currentTarget);
   const endpoint = state.authMode === "signup" ? "/auth/signup" : "/auth/login";
   const payload = state.authMode === "signup"
-    ? { username: fields.get("username"), email: fields.get("email"), password: fields.get("password") }
+    ? { username: fields.get("username"), password: fields.get("password") }
     : { username: fields.get("username"), password: fields.get("password") };
   try {
     const result = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
@@ -535,6 +536,13 @@ $("#auth-form").addEventListener("submit", async event => {
     else if ($("#view-collection").classList.contains("active")) loadCollection();
   } catch (error) { $("#auth-error").textContent = error.message; }
 });
+
+function updateIdentityPreview() {
+  const username = $("#auth-form").elements.username.value.trim();
+  $("#identity-value").textContent = `${username || "name"}@cosmicink`;
+}
+
+$("#auth-form").elements.username.addEventListener("input", updateIdentityPreview);
 
 $("#scroll-form").addEventListener("submit", async event => {
   event.preventDefault();

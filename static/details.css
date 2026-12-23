@@ -31,6 +31,8 @@ body{background-color:#17100d;background-image:radial-gradient(ellipse at 50% 0%
 .settings-identity strong,.settings-identity small,.settings-label{display:block}
 .settings-identity strong{font:25px var(--serif);color:#efdfc3;margin:3px 0}
 .settings-identity small{font-size:10px;color:#a38c6d}
+.identity-note{padding:10px 12px;border:1px solid #59422e;background:#2a1d17;color:#b9a486;font-size:12px;line-height:1.55}
+.identity-note strong{color:#e1c47f}
 .settings-label{color:#bd9d65;font-size:8px;letter-spacing:.15em}
 .settings-privacy{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid #59422e}
 .settings-privacy strong{display:block;color:#e5d6be;font:19px var(--serif)}
