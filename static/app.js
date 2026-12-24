@@ -30,7 +30,10 @@ function coverClass(book) {
 }
 
 function applyCoverImages(root = document) {
-  $$(".cover-custom", root).forEach(element => {
+  const covers = root instanceof Element && root.matches(".cover-custom")
+    ? [root, ...$$(".cover-custom", root)]
+    : $$(".cover-custom", root);
+  covers.forEach(element => {
     if (element.dataset.coverUrl) {
       element.style.backgroundImage = `linear-gradient(#130d0950,#130d0950), url("${element.dataset.coverUrl}")`;
     }
@@ -154,7 +157,7 @@ async function loadFellowship() {
     container.innerHTML = collections.map(({ owner, books }) => `
     <article class="fellowship-card">
       <div class="fellowship-head">${owner.avatar ? `<img class="avatar" src="${escapeHTML(owner.avatar)}" alt="">` : `<span class="avatar">✧</span>`}
-        <div><strong>${escapeHTML(owner.username)}</strong><small>${books.length} treasured volume${books.length === 1 ? "" : "s"}${owner.bio ? ` · ${escapeHTML(owner.bio)}` : ""}</small></div>
+        <div><strong>${escapeHTML(owner.collection_name || "My Collection")}</strong><small>kept by ${escapeHTML(owner.username)} · ${books.length} treasured volume${books.length === 1 ? "" : "s"}${owner.bio ? ` · ${escapeHTML(owner.bio)}` : ""}</small></div>
       </div><div class="fellowship-books">${books.map(book => `<div class="mini-book" data-read="${book.id}"><div class="mini-book-art ${coverClass(book)}" data-cover-url="${escapeHTML(book.cover)}">${escapeHTML(book.title)}</div><div class="mini-book-title">${escapeHTML(book.title)}</div></div>`).join("") || `<span class="admin-empty">A collection in the making.</span>`}
       </div>
     </article>`).join("");
@@ -185,14 +188,27 @@ async function openReader(id) {
   } catch (error) { toast(error.message); }
 }
 
-function renderReader() {
+function fitReaderCoverTitle(cover) {
+  const title = $("h2", cover);
+  if (!title) return;
+  title.style.fontSize = "58px";
+  while (
+    Number.parseFloat(title.style.fontSize) > 12
+    && (title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight)
+  ) {
+    title.style.fontSize = `${Number.parseFloat(title.style.fontSize) - 1}px`;
+  }
+}
+
+function renderReader(direction = 0) {
   const book = state.reader;
   const cover = state.readerPage === -1;
   const page = book.pages[state.readerPage] || { content: "" };
-  $("#reader-content").innerHTML = `<div class="reader-table"><div class="reader-volume${cover ? " is-closed" : " is-open"}">
+  const transitionClass = direction > 0 ? " reader-swipe-in-forward" : direction < 0 ? " reader-swipe-in-back" : "";
+  $("#reader-content").innerHTML = `<div class="reader-table"><div class="reader-volume${cover ? " is-closed" : " is-open"}${transitionClass}">
     ${cover
       ? `<div class="reader-cover ${coverClass(book)}" data-cover-url="${escapeHTML(book.cover)}"><div><div class="eyebrow" style="justify-content:center">A COSMIC INK VOLUME</div><h2>${escapeHTML(book.title)}</h2><p>by ${escapeHTML(book.author)}</p></div></div>`
-      : `<div class="reader-book-title">${escapeHTML(book.title)} · ${escapeHTML(book.author)}</div><div class="reader-spread"><div class="reader-facing-page" aria-hidden="true"><span>✦</span></div><article class="reader-page">${page.content}</article></div>`}
+      : `<div class="reader-book-title">${escapeHTML(book.title)} · ${escapeHTML(book.author)}</div><div class="reader-sheet"><article class="reader-page">${page.content}</article></div>`}
     <div class="reader-footer">
       <button data-reader-prev ${state.readerPage < 0 ? "disabled" : ""}>← Previous</button>
       <span class="reader-counter">${cover ? "The cover" : `Page ${state.readerPage + 1} of ${book.pages.length}`}</span>
@@ -200,15 +216,26 @@ function renderReader() {
     </div>
   </div></div>`;
   const readerCover = $(".reader-cover", $("#reader-content"));
-  if (readerCover) applyCoverImages(readerCover);
+  if (readerCover) {
+    applyCoverImages(readerCover);
+    fitReaderCoverTitle(readerCover);
+    document.fonts.ready.then(() => {
+      if (readerCover.isConnected) fitReaderCoverTitle(readerCover);
+    });
+  }
 }
+
+window.addEventListener("resize", () => {
+  const readerCover = $(".reader-cover", $("#reader-content"));
+  if (readerCover) fitReaderCoverTitle(readerCover);
+});
 
 function turnReader(direction) {
   if (!state.reader || state.readerTurning) return;
   if (direction < 0 && state.readerPage < 0) return;
   state.readerTurning = true;
   const volume = $(".reader-volume", $("#reader-content"));
-  volume.classList.add(direction > 0 ? "turning-forward" : "turning-back");
+  volume.classList.add(direction > 0 ? "reader-swipe-out-forward" : "reader-swipe-out-back");
   window.setTimeout(() => {
     if (direction > 0 && state.readerPage + 1 >= state.reader.pages.length) {
       state.readerTurning = false;
@@ -216,9 +243,9 @@ function turnReader(direction) {
       return;
     }
     state.readerPage += direction;
-    state.readerTurning = false;
-    renderReader();
-  }, 360);
+    renderReader(direction);
+    window.setTimeout(() => { state.readerTurning = false; }, 220);
+  }, 180);
 }
 
 function openAuth(mode = "login") {
@@ -236,6 +263,9 @@ function openAuth(mode = "login") {
 }
 
 function renderAccount() {
+  const collectionName = state.user?.collection_name || "My Collection";
+  $("#collection-nav-label").textContent = collectionName;
+  $("#collection-heading").textContent = collectionName;
   const area = $("#account-area");
   if (!state.user) {
     area.innerHTML = `<button class="quiet-button" data-action="login">Sign in</button><button class="button button-small" data-action="signup">Join the library <span>↗</span></button>`;
@@ -421,6 +451,7 @@ document.addEventListener("click", async event => {
     $("#settings-username").textContent = state.user.username;
     $("#settings-email").textContent = state.user.email || "";
     $("#settings-privacy").checked = state.user.is_public;
+    $("#collection-name").value = state.user.collection_name || "My Collection";
     $("#profile-bio").value = state.user.bio || "";
     $("#avatar-file").value = "";
     $("#avatar-url").value = (state.user.avatar || "").startsWith("data:") ? "" : state.user.avatar || "";
@@ -690,12 +721,16 @@ $("#profile-form").addEventListener("submit", async event => {
   event.preventDefault();
   const avatar = $("#avatar-url").value.trim() || state.user.avatar || "";
   try {
-    const { user } = await api("/profile", { method: "PUT", body: JSON.stringify({ avatar, bio: $("#profile-bio").value }) });
+    const { user } = await api("/profile", { method: "PUT", body: JSON.stringify({
+      avatar,
+      bio: $("#profile-bio").value,
+      collection_name: $("#collection-name").value,
+    }) });
     state.user = { ...state.user, ...user };
     renderAccount();
     $("#settings-avatar").innerHTML = user.avatar ? `<img src="${escapeHTML(user.avatar)}" alt="">` : "✧";
     $("#settings-dialog").close();
-    toast("Your profile is updated.");
+    toast("Your profile and collection name are updated.");
   } catch (error) { $("#profile-error").textContent = error.message; }
 });
 

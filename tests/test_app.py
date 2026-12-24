@@ -407,12 +407,35 @@ class CosmicInkAPITests(unittest.TestCase):
         keeper.post(f"/api/books/{book_id}/favorite")
         keeper.put(
             "/api/profile",
-            json={"avatar": "https://images.example.test/portrait.png", "bio": "Gatherer of verses"},
+            json={
+                "avatar": "https://images.example.test/portrait.png",
+                "bio": "Gatherer of verses",
+                "collection_name": "The Quiet Constellation",
+            },
+        )
+        self.assertEqual(
+            keeper.get("/api/me").json()["user"]["collection_name"],
+            "The Quiet Constellation",
         )
         public = visitor.get("/api/collections").json()["collections"]
         owner = next(item["owner"] for item in public if item["owner"]["username"] == "open_shelves")
         self.assertEqual(owner["bio"], "Gatherer of verses")
         self.assertEqual(owner["avatar"], "https://images.example.test/portrait.png")
+        self.assertEqual(owner["collection_name"], "The Quiet Constellation")
+        self.assertEqual(
+            visitor.get(f"/api/books/{book_id}").json()["book"]["title"],
+            keeper.get(f"/api/books/{book_id}").json()["book"]["title"],
+        )
+        self.assertEqual(
+            visitor.get("/api/collections/open_shelves").json()["books"][0]["id"],
+            book_id,
+        )
+
+        rejected_name = keeper.put(
+            "/api/profile",
+            json={"collection_name": "   "},
+        )
+        self.assertEqual(rejected_name.status_code, 422)
 
         keeper.close()
         visitor.close()

@@ -31,7 +31,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-link active" data-nav="home">The Library</button>
         <button class="nav-link" data-nav="collections">Fellowship</button>
-        <button class="nav-link" data-nav="collection">My Collection <span class="collection-count" id="collection-count">0</span></button>
+        <button class="nav-link" data-nav="collection"><span id="collection-nav-label">My Collection</span> <span class="collection-count" id="collection-count">0</span></button>
         <button class="nav-link" data-nav="notifications">Notices <span class="collection-count" id="notification-count" hidden>0</span></button>
         <button class="nav-link" data-nav="scroll">Scroll</button>
       </nav>
@@ -87,7 +87,7 @@
       </section>
 
       <section class="view" id="view-collection">
-        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> YOUR PRIVATE LITTLE CORNER</div><h1>My <em>Collection</em></h1><p>Every volume you have tucked away, gathered in one place.</p></div>
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-rule"></span> YOUR PRIVATE LITTLE CORNER</div><h1><em id="collection-heading">My Collection</em></h1><p>Every volume you have tucked away, gathered in one place.</p></div>
         <div class="book-grid" id="collection-grid"></div>
         <div class="empty-state" id="empty-collection" hidden><span>♡</span><h3>Your shelves are waiting</h3><p>Tap the little heart on any book to save it here.</p><button class="button button-outline" data-nav="home">Return to the library</button></div>
       </section>
@@ -164,7 +164,7 @@
     <div class="eyebrow"><span class="eyebrow-rule"></span> YOUR CORNER OF THE LIBRARY</div><h2>Account <em>settings.</em></h2>
     <section class="settings-identity"><div class="settings-avatar" id="settings-avatar">✧</div><div><span class="settings-label">YOUR COSMIC INK ID</span><strong id="settings-username">Reader</strong><small id="settings-email"></small></div></section>
     <div class="settings-privacy"><div><strong>Let others find your shelves</strong><small>When public, other readers can browse your collection.</small></div><label class="switch"><input type="checkbox" id="settings-privacy"><span></span></label></div>
-    <form id="profile-form"><div class="settings-form-title">Your profile</div><label class="field-label">Choose an image (saved to your profile immediately)<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field-label">Or add an image URL<input id="avatar-url" type="url" placeholder="https://…"></label><label class="field-label">A few words about you<textarea id="profile-bio" maxlength="500" rows="2"></textarea></label><p class="form-error" id="profile-error"></p><button class="button button-gold auth-submit">Save profile <span>↗</span></button></form>
+    <form id="profile-form"><div class="settings-form-title">Your profile</div><label class="field-label">Rename my collection<input id="collection-name" maxlength="50" required></label><label class="field-label">Choose an image (saved to your profile immediately)<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field-label">Or add an image URL<input id="avatar-url" type="url" placeholder="https://…"></label><label class="field-label">A few words about you<textarea id="profile-bio" maxlength="500" rows="2"></textarea></label><p class="form-error" id="profile-error"></p><button class="button button-gold auth-submit">Save profile <span>↗</span></button></form>
     <div class="settings-actions"><button class="button button-outline" id="settings-logout">Sign out</button><button class="danger-link" id="open-delete-account">Delete account</button></div>
     <div class="modal-footnote">Your shelves, your story, your say.</div>
   </dialog>

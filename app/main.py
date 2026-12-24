@@ -64,6 +64,17 @@ class LoginInput(BaseModel):
 class ProfileInput(BaseModel):
     avatar: str = Field(default="", max_length=1_500_000)
     bio: str = Field(default="", max_length=500)
+    collection_name: str | None = Field(default=None, min_length=1, max_length=50)
+
+    @field_validator("collection_name")
+    @classmethod
+    def clean_collection_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("Choose a name for your collection.")
+        return value
 
 
 class DeleteAccountInput(BaseModel):
@@ -218,6 +229,7 @@ def public_user(user: dict[str, Any]) -> dict[str, Any]:
         "email": user["email"],
         "avatar": user["avatar"],
         "bio": user["bio"],
+        "collection_name": user.get("collection_name", "My Collection"),
         "is_admin": bool(user["is_admin"]),
     }
 
@@ -346,6 +358,7 @@ def create_admin_from_environment() -> None:
             "is_public": True,
             "avatar": "",
             "bio": "",
+            "collection_name": "My Collection",
             "created_at": timestamp(),
         }
 
@@ -425,6 +438,7 @@ def signup(payload: SignupInput, response: Response) -> dict[str, Any]:
             "is_public": True,
             "avatar": "",
             "bio": "",
+            "collection_name": "My Collection",
             "created_at": created_at,
         }
         state["users"][str(user_id)] = user
@@ -516,6 +530,8 @@ def update_profile(payload: ProfileInput, user: Annotated[dict[str, Any], Depend
         target = state["users"][str(user["id"])]
         target["avatar"] = avatar
         target["bio"] = payload.bio.strip()
+        if payload.collection_name is not None:
+            target["collection_name"] = payload.collection_name
         return copy.deepcopy(target)
 
     updated = get_store().update(update)
@@ -682,6 +698,7 @@ def public_collections(request: Request) -> dict[str, Any]:
                     "username": owner["username"],
                     "avatar": owner["avatar"],
                     "bio": owner["bio"],
+                    "collection_name": owner.get("collection_name", "My Collection"),
                     "book_count": len(books),
                 },
                 "books": books,
