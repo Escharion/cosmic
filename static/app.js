@@ -200,6 +200,17 @@ function fitReaderCoverTitle(cover) {
   }
 }
 
+function fitReaderPageContent(pageElement) {
+  const content = $(".reader-page-content", pageElement);
+  if (!content) return;
+  content.style.fontSize = "";
+  let fontSize = Number.parseFloat(getComputedStyle(content).fontSize);
+  while (content.scrollHeight > content.clientHeight && fontSize > 12) {
+    fontSize = Math.max(12, fontSize - 0.5);
+    content.style.fontSize = `${fontSize}px`;
+  }
+}
+
 function renderReader(direction = 0) {
   const book = state.reader;
   const cover = state.readerPage === -1;
@@ -231,12 +242,20 @@ function renderReader(direction = 0) {
     document.fonts.ready.then(() => {
       if (readerCover.isConnected) fitReaderCoverTitle(readerCover);
     });
+  } else {
+    const readerPage = $(".reader-page", $("#reader-content"));
+    fitReaderPageContent(readerPage);
+    document.fonts.ready.then(() => {
+      if (readerPage.isConnected) fitReaderPageContent(readerPage);
+    });
   }
 }
 
 window.addEventListener("resize", () => {
   const readerCover = $(".reader-cover", $("#reader-content"));
   if (readerCover) fitReaderCoverTitle(readerCover);
+  const readerPage = $(".reader-page", $("#reader-content"));
+  if (readerPage) fitReaderPageContent(readerPage);
 });
 
 function turnReader(direction) {
