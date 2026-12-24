@@ -110,3 +110,47 @@ body{background-color:#17100d;background-image:radial-gradient(ellipse at 50% 0%
 .cover-preview.cover-custom .cover-preview-frame{background:#17100d66}
 .cover-preview-frame small{color:#f0d7a4}
 @media(max-width:720px){.cover-preview{width:min(100%,320px)}}
+
+.reader-modal{overflow:hidden}
+.reader-table{height:100dvh;min-height:100dvh;padding:0;background-color:#080b19;background-image:radial-gradient(ellipse at 50% 45%,#63458a36,transparent 42%),radial-gradient(ellipse at 15% 80%,#315f8740,transparent 38%),radial-gradient(ellipse at 85% 20%,#75437036,transparent 35%),radial-gradient(1px 1px at 12% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 26% 73%,#dce7ff 99%,transparent),radial-gradient(1px 1px at 38% 31%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 54% 84%,#fff 99%,transparent),radial-gradient(1px 1px at 67% 16%,#e6dcff 99%,transparent),radial-gradient(1px 1px at 78% 58%,#fff 99%,transparent),radial-gradient(1px 1px at 91% 37%,#dce7ff 99%,transparent),linear-gradient(145deg,#090b18,#11152d 58%,#080b19);box-shadow:none}
+.reader-table:before,.reader-table:after{display:none}
+.reader-volume.is-open{display:flex;width:min(100%,1200px);height:100%;min-height:0;flex-direction:column;align-items:center;justify-content:center;padding:clamp(26px,5vh,48px) 20px;border:0;background:transparent;box-shadow:none}
+.reader-volume.is-open:before{display:none}
+.reader-volume.is-open .reader-book-title{max-width:760px;margin:0 auto;border:0;color:#d9d4e5;text-align:center}
+.reader-sheet{display:grid;width:100%;flex:0 0 auto;place-items:center;margin:clamp(8px,1.5vh,16px) auto 0}
+.reader-page{width:calc(min(68dvh,calc(84vw / .7611),900px)*.7611);height:min(68dvh,calc(84vw / .7611),900px);min-height:0;max-height:none;aspect-ratio:736 / 967;padding:0;overflow-y:auto;scrollbar-width:none;border-radius:4px;color:#382316;background-color:#bc8246;background-image:url("/assets/718253840624927393.jpeg");background-size:103% 159%;background-position:center 32%;background-repeat:no-repeat;box-shadow:0 36px 80px #000b,0 0 42px #cfb8ff22;animation:readerPaperFloat 7s ease-in-out infinite}
+.reader-page::-webkit-scrollbar{display:none}
+.reader-page:after{display:none}
+.reader-page-content{position:relative;z-index:1;width:72%;min-height:100%;margin:auto;padding:17% 0 15%;color:#382316;font:clamp(17px,2vw,24px)/1.8 var(--serif)}
+.reader-page-content h1,.reader-page-content h2,.reader-page-content h3{margin:0 0 1.2em;color:#3b2414;font-family:var(--display);font-weight:400;line-height:1.15}
+.reader-page-content p,.reader-page-content blockquote,.reader-page-content ul,.reader-page-content ol{position:relative}
+.reader-page-content p{margin:0 0 1.2em}
+.reader-page-content blockquote{border-color:#9c6336;color:#604020}
+@keyframes readerPaperFloat{0%,100%{transform:translateY(0) rotate(-.25deg)}50%{transform:translateY(-9px) rotate(.25deg)}}
+@media(max-width:720px){.reader-volume.is-open{padding:26px 12px 18px}.reader-sheet{width:100%;margin-top:8px}.reader-page{width:calc(min(64dvh,calc(84vw / .7611),700px)*.7611);height:min(64dvh,calc(84vw / .7611),700px)}.reader-page-content{width:72%;padding:18% 0 16%;font-size:17px;line-height:1.7}}
+@media(prefers-reduced-motion:reduce){.reader-page{animation:none}}
+
+.reader-cosmos{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none}
+.reader-volume{z-index:1}
+.reader-star{position:absolute;left:var(--star-x);top:var(--star-y);width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 7px 2px #c5d9ff99;animation:readerStarTwinkle 2.8s ease-in-out infinite;animation-delay:var(--star-delay)}
+.reader-star:nth-of-type(3n){width:3px;height:3px;background:#d9ceff;box-shadow:0 0 10px 3px #a790ff99}
+.reader-star:nth-of-type(4n){width:1px;height:1px;box-shadow:0 0 4px 1px #fff}
+.reader-planet{position:absolute;width:clamp(20px,4vw,48px);aspect-ratio:1;border:1px solid #d5dfff77;border-radius:50%;opacity:.6;box-shadow:inset -7px -5px 12px #080b19,0 0 18px #98a7ff33;animation:readerPlanetDrift 12s ease-in-out infinite alternate}
+.reader-planet:after{position:absolute;inset:38% -30%;border:1px solid #c7b9ff66;border-radius:50%;content:"";transform:rotate(-25deg)}
+.reader-planet.planet-1{left:10%;top:24%;background:radial-gradient(circle at 30% 28%,#ffdca4,#bf7568 48%,#362c61 80%)}
+.reader-planet.planet-2{right:12%;top:18%;width:clamp(14px,2.4vw,30px);background:radial-gradient(circle at 34% 30%,#e0e8ff,#7189bf 55%,#202345)}
+.reader-planet.planet-3{left:17%;bottom:16%;width:clamp(12px,2vw,24px);background:radial-gradient(circle at 34% 30%,#fff0c7,#db8b53 55%,#5e3156)}
+.reader-planet.planet-4{right:8%;bottom:20%;width:clamp(24px,4.5vw,54px);background:radial-gradient(circle at 34% 30%,#c6f4ff,#428ca6 56%,#182b57)}
+.reader-planet.planet-5{left:48%;top:9%;width:clamp(10px,1.5vw,18px);background:radial-gradient(circle at 34% 30%,#fff,#a4a8d1 56%,#3b3d62)}
+.reader-comet{position:absolute;top:var(--comet-y);left:-18vw;width:clamp(90px,15vw,190px);height:2px;border-radius:50%;background:linear-gradient(90deg,transparent,#82c9ff55,#f4f7ff);filter:drop-shadow(0 0 5px #9dcaff);opacity:0;transform-origin:left center;animation:readerCometPass 6s linear infinite;animation-delay:var(--comet-delay)}
+.reader-comet:after{position:absolute;top:50%;right:0;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px #a4d5ff;content:"";transform:translateY(-50%)}
+.reader-comet.bright{height:3px;background:linear-gradient(90deg,transparent,#ffa9e355,#fff1d2);filter:drop-shadow(0 0 7px #ffd6a2)}
+.reader-comet.bright:after{width:7px;height:7px;background:#fff2d6;box-shadow:0 0 14px 5px #ffc47c}
+.reader-footer{display:grid;width:min(100%,760px);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.reader-footer button:first-child{justify-self:end;white-space:nowrap}
+.reader-footer button:last-child{justify-self:start;white-space:nowrap}
+.reader-counter{white-space:nowrap}
+@keyframes readerStarTwinkle{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.45)}}
+@keyframes readerPlanetDrift{from{transform:translate3d(-5px,4px,0)}to{transform:translate3d(8px,-8px,0)}}
+@keyframes readerCometPass{0%,5%{opacity:0;transform:translate3d(-12vw,-8vh,0) rotate(-24deg) scaleX(.55)}8%{opacity:1}22%{opacity:0;transform:translate3d(125vw,18vh,0) rotate(-24deg) scaleX(1.15)}100%{opacity:0;transform:translate3d(125vw,18vh,0) rotate(-24deg) scaleX(1.15)}}
+@media(prefers-reduced-motion:reduce){.reader-star,.reader-planet,.reader-comet{animation:none}.reader-comet{display:none}}

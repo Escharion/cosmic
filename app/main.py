@@ -48,6 +48,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Cosmic Ink", version="2.0.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 
 
 class SignupInput(BaseModel):

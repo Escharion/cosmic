@@ -205,10 +205,19 @@ function renderReader(direction = 0) {
   const cover = state.readerPage === -1;
   const page = book.pages[state.readerPage] || { content: "" };
   const transitionClass = direction > 0 ? " reader-swipe-in-forward" : direction < 0 ? " reader-swipe-in-back" : "";
-  $("#reader-content").innerHTML = `<div class="reader-table"><div class="reader-volume${cover ? " is-closed" : " is-open"}${transitionClass}">
+  const stars = Array.from({ length: 24 }, (_, index) =>
+    `<i class="reader-star" style="--star-x:${(index * 47 + 11) % 100}%;--star-y:${(index * 31 + 7) % 100}%;--star-delay:${(index % 9) * -0.37}s"></i>`
+  ).join("");
+  const comets = Array.from({ length: 12 }, (_, index) =>
+    `<i class="reader-comet${index % 3 === 0 ? " bright" : ""}" style="--comet-y:${(index * 37 + 9) % 88 + 6}%;--comet-delay:${index * -0.5}s"></i>`
+  ).join("");
+  const planets = Array.from({ length: 5 }, (_, index) =>
+    `<i class="reader-planet planet-${index + 1}"></i>`
+  ).join("");
+  $("#reader-content").innerHTML = `<div class="reader-table"><div class="reader-cosmos" aria-hidden="true">${stars}${planets}${comets}</div><div class="reader-volume${cover ? " is-closed" : " is-open"}${transitionClass}">
     ${cover
       ? `<div class="reader-cover ${coverClass(book)}" data-cover-url="${escapeHTML(book.cover)}"><div><div class="eyebrow" style="justify-content:center">A COSMIC INK VOLUME</div><h2>${escapeHTML(book.title)}</h2><p>by ${escapeHTML(book.author)}</p></div></div>`
-      : `<div class="reader-book-title">${escapeHTML(book.title)} · ${escapeHTML(book.author)}</div><div class="reader-sheet"><article class="reader-page">${page.content}</article></div>`}
+      : `<div class="reader-book-title">${escapeHTML(book.title)} · ${escapeHTML(book.author)}</div><div class="reader-sheet"><article class="reader-page"><div class="reader-page-content">${page.content}</div></article></div>`}
     <div class="reader-footer">
       <button data-reader-prev ${state.readerPage < 0 ? "disabled" : ""}>← Previous</button>
       <span class="reader-counter">${cover ? "The cover" : `Page ${state.readerPage + 1} of ${book.pages.length}`}</span>
