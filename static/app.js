@@ -1,4 +1,4 @@
-const state = { user: null, books: [], category: "", authMode: "login", pendingView: "", pendingDeleteBook: null, reader: null, readerPage: -1, readerTurning: false, editorRange: null, customCoverData: "", toastTimer: null, notificationCount: 0 };
+const state = { user: null, books: [], category: "", authMode: "login", pendingView: "", pendingDeleteBook: null, reader: null, readerPages: [], readerPage: -1, readerTurning: false, editorRange: null, customCoverData: "", toastTimer: null, notificationCount: 0 };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -182,9 +182,13 @@ async function openReader(id) {
   try {
     const { book } = await api(`/books/${id}`);
     state.reader = book;
+    state.readerPages = [];
     state.readerPage = -1;
     renderReader();
     $("#reader-dialog").showModal();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await document.fonts.ready;
+    if (state.reader === book) state.readerPages = paginateReaderPages(book.pages);
   } catch (error) { toast(error.message); }
 }
 
@@ -211,10 +215,90 @@ function fitReaderPageContent(pageElement) {
   }
 }
 
+function readerContentFits(measureContent, html) {
+  measureContent.innerHTML = html;
+  return measureContent.scrollHeight <= measureContent.clientHeight + 1;
+}
+
+function splitReaderBlock(block, measureContent) {
+  const words = block.textContent.match(/\S+\s*/g) || [];
+  const chunks = [];
+  let chunk = "";
+  const wrapText = text => {
+    const wrapper = block.cloneNode(false);
+    wrapper.textContent = text;
+    return wrapper.outerHTML;
+  };
+
+  for (const word of words) {
+    if (readerContentFits(measureContent, wrapText(chunk + word))) {
+      chunk += word;
+      continue;
+    }
+    if (chunk.trim()) chunks.push(wrapText(chunk.trim()));
+    chunk = word.trimStart();
+  }
+  if (chunk.trim()) chunks.push(wrapText(chunk.trim()));
+  return chunks.length ? chunks : [block.outerHTML];
+}
+
+function paginateReaderPages(pages) {
+  const measurePage = document.createElement("article");
+  measurePage.className = "reader-page reader-page-measure";
+  measurePage.innerHTML = `<div class="reader-page-content"></div>`;
+  $("#reader-content").append(measurePage);
+  const measureContent = $(".reader-page-content", measurePage);
+  const output = [];
+
+  for (const [sourcePage, page] of pages.entries()) {
+    const template = document.createElement("template");
+    template.innerHTML = page.content || "";
+    let fragment = [];
+    const pushFragment = () => {
+      output.push({ content: fragment.join(""), sourcePage });
+      fragment = [];
+    };
+
+    for (const node of template.content.childNodes) {
+      const html = node.nodeType === Node.TEXT_NODE
+        ? escapeHTML(node.textContent)
+        : node.outerHTML;
+      if (readerContentFits(measureContent, fragment.join("") + html)) {
+        fragment.push(html);
+        continue;
+      }
+
+      if (fragment.length) pushFragment();
+      if (readerContentFits(measureContent, html)) {
+        fragment.push(html);
+        continue;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) {
+        const block = node.nodeType === Node.TEXT_NODE
+          ? Object.assign(document.createElement("p"), { textContent: node.textContent })
+          : node;
+        fragment.push(...splitReaderBlock(block, measureContent));
+        while (fragment.length) {
+          output.push({ content: fragment.shift(), sourcePage });
+        }
+      } else {
+        fragment.push(html);
+      }
+    }
+
+    if (fragment.length || !template.content.childNodes.length) pushFragment();
+  }
+
+  measurePage.remove();
+  return output;
+}
+
 function renderReader(direction = 0) {
   const book = state.reader;
   const cover = state.readerPage === -1;
-  const page = book.pages[state.readerPage] || { content: "" };
+  const pages = state.readerPages.length ? state.readerPages : book.pages;
+  const page = pages[state.readerPage] || { content: "" };
   const transitionClass = direction > 0 ? " reader-swipe-in-forward" : direction < 0 ? " reader-swipe-in-back" : "";
   const stars = Array.from({ length: 24 }, (_, index) =>
     `<i class="reader-star" style="--star-x:${(index * 47 + 11) % 100}%;--star-y:${(index * 31 + 7) % 100}%;--star-delay:${(index % 9) * -0.37}s"></i>`
@@ -231,8 +315,8 @@ function renderReader(direction = 0) {
       : `<div class="reader-book-title">${escapeHTML(book.title)} · ${escapeHTML(book.author)}</div><div class="reader-sheet"><article class="reader-page"><div class="reader-page-content">${page.content}</div></article></div>`}
     <div class="reader-footer">
       <button data-reader-prev ${state.readerPage < 0 ? "disabled" : ""}>← Previous</button>
-      <span class="reader-counter">${cover ? "The cover" : `Page ${state.readerPage + 1} of ${book.pages.length}`}</span>
-      <button data-reader-next>${cover ? "Open the book →" : state.readerPage + 1 < book.pages.length ? "Turn the page →" : "Close the book ×"}</button>
+      <span class="reader-counter">${cover ? "The cover" : `Page ${state.readerPage + 1} of ${pages.length}`}</span>
+      <button data-reader-next>${cover ? "Open the book →" : state.readerPage + 1 < pages.length ? "Turn the page →" : "Close the book ×"}</button>
     </div>
   </div></div>`;
   const readerCover = $(".reader-cover", $("#reader-content"));
@@ -254,8 +338,13 @@ function renderReader(direction = 0) {
 window.addEventListener("resize", () => {
   const readerCover = $(".reader-cover", $("#reader-content"));
   if (readerCover) fitReaderCoverTitle(readerCover);
-  const readerPage = $(".reader-page", $("#reader-content"));
-  if (readerPage) fitReaderPageContent(readerPage);
+  if (!$("#reader-dialog").open || !state.reader) return;
+  const sourcePage = state.readerPages[state.readerPage]?.sourcePage ?? 0;
+  state.readerPages = paginateReaderPages(state.reader.pages);
+  if (state.readerPage >= 0) {
+    state.readerPage = Math.max(0, state.readerPages.findIndex(page => page.sourcePage === sourcePage));
+    renderReader();
+  }
 });
 
 function turnReader(direction) {
@@ -263,9 +352,10 @@ function turnReader(direction) {
   if (direction < 0 && state.readerPage < 0) return;
   state.readerTurning = true;
   const volume = $(".reader-volume", $("#reader-content"));
+  const pages = state.readerPages.length ? state.readerPages : state.reader.pages;
   volume.classList.add(direction > 0 ? "reader-swipe-out-forward" : "reader-swipe-out-back");
   window.setTimeout(() => {
-    if (direction > 0 && state.readerPage + 1 >= state.reader.pages.length) {
+    if (direction > 0 && state.readerPage + 1 >= pages.length) {
       state.readerTurning = false;
       $("#reader-dialog").close();
       return;
